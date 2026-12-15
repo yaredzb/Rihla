@@ -14,7 +14,13 @@ export function Market({ db, t, line, go, notify }: any) {
   );
   return (
     <section className="wrap">
-      <Heading over="Al Dhafra / Local sourcing" title="The market" />
+      <Heading over="Al Dhafra / Local sourcing" title="The market">
+        <p className="lede">
+          Every product a trip might need, with prices from local farms, family
+          kitchens and the regional chain side by side. Add items here and the
+          Journey planner decides who supplies them.
+        </p>
+      </Heading>
       <form
         className="row"
         onSubmit={async (e) => {
@@ -41,7 +47,13 @@ export function Market({ db, t, line, go, notify }: any) {
         <button className="btn">Search</button>
       </form>
       <div className="tabs">
-        {["All", "Groceries", "Dining", "Equipment"].map((k) => (
+        {[
+          "All",
+          ...(db.categories || ["Groceries", "Dining", "Equipment"]).filter(
+            (c: string) =>
+              Object.values(db.products).some((p: any) => p.category === c),
+          ),
+        ].map((k) => (
           <button key={k} aria-pressed={kind === k} onClick={() => filter(k)}>
             {k}
           </button>
@@ -60,7 +72,7 @@ export function Market({ db, t, line, go, notify }: any) {
           return (
             <article key={k}>
               <div className="image">
-                <Picture id={p.pic} label={p.name} />
+                <Picture id={p.pic} label={p.name} ar={p.ar} />
               </div>
               <small>
                 {p.category} / {p.unit}

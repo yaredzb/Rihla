@@ -1,0 +1,154 @@
+/* Hero purpose statement and the how-it-works section. */
+.caption.pitch {
+  right: var(--pad);
+  max-width: 900px;
+}
+.caption.pitch h1 {
+  font-size: clamp(44px, 5vw, 92px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin: 14px 0 18px;
+}
+.caption.pitch p {
+  max-width: 620px;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.5;
+  margin: 0 0 18px;
+  color: var(--paper);
+  text-shadow: 0 1px 14px #06171f80;
+}
+.caption .place {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+  padding: 0;
+  gap: 10px;
+  border-bottom: 1px solid #f3f3ef80;
+}
+.caption .place span {
+  letter-spacing: 0.2em;
+}
+.hero:has(.pitch):after {
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    rgba(6, 23, 31, 0.62),
+    rgba(6, 23, 31, 0.25) 55%,
+    transparent 80%
+  );
+}
+
+.intro {
+  padding-top: clamp(56px, 7vw, 100px);
+  padding-bottom: clamp(56px, 7vw, 100px);
+  border-bottom: 1px solid var(--line);
+}
+.intro-head {
+  max-width: 820px;
+}
+.intro-head small {
+  color: var(--copper);
+}
+.intro-head h2 {
+  font-size: clamp(32px, 3.4vw, 54px);
+  margin: 14px 0 18px;
+}
+.intro-head p {
+  font-size: 17px;
+  max-width: 680px;
+}
+.intro-steps {
+  list-style: none;
+  padding: 0;
+  margin: 48px 0 40px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.intro-steps li {
+  position: relative;
+  border-top: 2px solid var(--ink);
+  padding-top: 22px;
+}
+.intro-steps svg {
+  color: var(--copper);
+}
+.intro-num {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  font: 400 44px/1 var(--serif);
+  color: #12374333;
+}
+.intro-steps h3 {
+  font-size: 26px;
+  margin: 14px 0 8px;
+}
+.intro-steps p {
+  font-size: 15px;
+  margin: 0;
+}
+.intro-cta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.intro-cta .btn {
+  background: var(--wine);
+  color: var(--paper);
+  min-height: 56px;
+  padding: 10px 30px;
+  font-size: 17px;
+  gap: 12px;
+}
+.intro-cta span {
+  font-size: 14px;
+  opacity: 0.75;
+}
+.intro-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 40px;
+}
+.intro-roles button {
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  padding: 18px 20px;
+  background: #dce9e8;
+  font-size: 15px;
+}
+.intro-roles button > span {
+  flex: 1;
+}
+.intro-roles button:hover {
+  background: var(--ice);
+}
+@media (max-width: 850px) {
+  .caption.pitch {
+    bottom: 12%;
+  }
+  .caption.pitch h1 {
+    font-size: clamp(34px, 9.5vw, 52px);
+  }
+  .caption.pitch p {
+    font-size: 15px;
+  }
+  .hero:has(.pitch):after {
+    background: linear-gradient(transparent, rgba(6, 23, 31, 0.7) 45%);
+  }
+  .intro-steps,
+  .intro-roles {
+    grid-template-columns: 1fr;
+  }
+  .intro-steps {
+    gap: 30px;
+  }
+}
+.heading .lede {
+  margin: 14px 0 0;
+  max-width: 640px;
+  font-size: 16px;
+}

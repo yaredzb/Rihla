@@ -99,3 +99,59 @@ def test_schedule(auto, delta, expected):
 def test_matching():
     assert matches("bottled mineral water")[0]["item"] == "water"
     assert simple("Family of five visiting Liwa for three days").people == 5
+
+
+PRESETS = {
+    "best value": [100, 0, 0],
+    "most convenient": [0, 100, 0],
+    "balanced": [40, 30, 30],
+    "community first": [0, 0, 100],
+}
+
+
+def family(**kw):
+    lines = [("dates", 2), ("tent", 1), ("water", 3), ("meal", 5)]
+    return Trip(
+        days=3,
+        people=5,
+        stops=["farm", "fort"],
+        lines=[Line(item=i, qty=q) for i, q in lines],
+        **kw,
+    )
+
+
+def signature(p):
+    return p["hub"], sorted((i["item"], i["vendor"], i["qty"]) for i in p["items"])
+
+
+def test_presets_give_distinct_plans():
+    vs = store.seed()["vendors"]
+    plans = {k: plan(family(weights=w), vs) for k, w in PRESETS.items()}
+    assert len({repr(signature(p)) for p in plans.values()}) == 4
+    total = {k: p["total"] for k, p in plans.items()}
+    local = {k: p["local"] for k, p in plans.items()}
+    minutes = {k: p["route"]["minutes"] for k, p in plans.items()}
+    # Each preset wins on what it names, and Balanced sits between the extremes.
+    assert total["best value"] == min(total.values())
+    assert local["community first"] == max(local.values())
+    assert minutes["most convenient"] == min(minutes.values())
+    assert local["best value"] < local["balanced"] < local["community first"]
+    assert total["best value"] < total["balanced"] < total["community first"]
+
+
+def test_more_community_weight_never_lowers_local_spend():
+    vs = store.seed()["vendors"]
+    spend = [plan(family(weights=[100 - c, 0, c]), vs)["local"] for c in range(0, 101, 20)]
+    assert spend == sorted(spend) and spend[0] < spend[-1]
+
+
+def test_no_token_splits():
+    vs = store.seed()["vendors"]
+    lines = [Line(item="water", qty=40), Line(item="meal", qty=5)]
+    for w in PRESETS.values():
+        p = plan(Trip(lines=lines, weights=w), vs)
+        for x in lines:
+            for i in p["items"]:
+                if i["item"] == x.item:
+                    stock = next(v for v in vs if v["id"] == i["vendor"])["stock"][x.item]
+                    assert i["qty"] >= min(stock, -(-x.qty // 4))

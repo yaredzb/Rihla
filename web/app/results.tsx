@@ -10,6 +10,7 @@ export default function Results({
   setHold,
   act,
   notify,
+  updating,
 }: any) {
   const [reason, show] = useState(""),
     [busy, set] = useState(false);
@@ -74,13 +75,28 @@ export default function Results({
                   {money(d ? p.splitTotal : p.singleTotal)}
                 </label>
               ))}
-              <p>
-                The farm is on your route. Switching means{" "}
-                {money(Math.abs(p.other.total - p.total))}{" "}
-                {p.other.total > p.total ? "more" : "less"} ·{" "}
-                {p.other.route.minutes - r.minutes} min change ·{" "}
-                {money(p.other.local)} local.
-              </p>
+              {(() => {
+                const dm = p.other.route.minutes - r.minutes,
+                  dk = Math.round((p.other.route.meters - r.meters) / 1000),
+                  moves = p.other.hub !== p.hub;
+                return (
+                  <p className={dm > 30 || dk > 30 ? "warn" : ""}>
+                    Switching costs {money(Math.abs(p.other.total - p.total))}{" "}
+                    {p.other.total > p.total ? "more" : "less"} and takes{" "}
+                    {Math.abs(dm)} min {dm >= 0 ? "longer" : "less"}
+                    {dk
+                      ? ", " +
+                        Math.abs(dk) +
+                        " km " +
+                        (dk > 0 ? "further" : "shorter")
+                      : ""}
+                    .{" "}
+                    {moves &&
+                      "The hub moves to " + db.towns[p.other.hub] + ". "}
+                    {money(p.other.local)} spent locally.
+                  </p>
+                );
+              })()}
             </>
           ) : (
             <p>
@@ -102,7 +118,10 @@ export default function Results({
         {p.items.map((x: Rec) => (
           <div className="row stop" key={x.item + x.vendor}>
             <div className="thumb">
-              <Picture id={db.products[x.item].pic} />
+              <Picture
+                id={db.products[x.item].pic}
+                ar={db.products[x.item].ar}
+              />
             </div>
             <div className="grow">
               <b>{db.products[x.item].name}</b>
@@ -150,14 +169,14 @@ export default function Results({
         {ready && (
           <button
             className="btn wide"
-            disabled={busy}
+            disabled={busy || updating}
             onClick={async () => {
               set(true);
               await act("hold", { trip: t, accepted: p }, setHold);
               set(false);
             }}
           >
-            Continue to checkout
+            {updating ? "Updating plan…" : "Continue to checkout"}
           </button>
         )}
       </div>

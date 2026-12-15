@@ -33,7 +33,7 @@ function Places({ ctx, all = false }: { ctx: any; all?: boolean }) {
         return (
           <article key={k}>
             <div className="place-frame">
-              <Picture id={x.pic} label={x.name} />
+              <Picture id={x.pic} label={x.name} ar={x.ar} />
               <button
                 aria-label={(kept ? "Unsave " : "Save ") + x.name}
                 aria-pressed={kept}

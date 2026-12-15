@@ -1,0 +1,14 @@
+# Render Blueprint: one Docker web service.
+# On first deploy Render asks for GEMINI_API_KEY; enter it there, never in git.
+services:
+  - type: web
+    name: rihla
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/state
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false

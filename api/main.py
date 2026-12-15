@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import intelligence, store, supply
-from .catalog import DATA, Trip, places, products, roads, towns
+from .catalog import DATA, Trip, categories, events, places, products, roads, towns
 from .solver import plan
 
 
@@ -58,8 +58,11 @@ def state():
             towns=towns,
             places=places,
             products=products,
+            events=events,
+            categories=categories,
             coords=[n["location"] for n in roads["sources"]],
-            online=bool(os.getenv("OPENAI_API_KEY")),
+            online=bool(intelligence.provider()),
+            ai=intelligence.provider(),
             today=supply.today().isoformat(),
             **{k: v for k, v in s.items() if k != "holds"},
         )

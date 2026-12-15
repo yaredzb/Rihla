@@ -1,12 +1,41 @@
+"""Joint basket, pickup and itinerary selection with CP-SAT.
+
+Three goals are traded off: total cost (fils), effort (minutes of travel and
+handoffs) and community participation (reference value placed with independent
+suppliers). Their natural units differ by orders of magnitude, so each trip is
+first solved for every goal alone. The best and worst values seen across those
+anchor plans give each goal a 0–1 range, and the user's priority weights apply
+to those normalized scores. This keeps every preset meaningful whatever the
+basket size.
+"""
+
+import json
 from collections import defaultdict
+from threading import Lock
 
 from ortools.sat.python import cp_model as cp
 
 from .catalog import places, products
 from .routing import itinerary, leg
 
+SCALE = 1_000_000  # integer resolution for normalized objective weights
+SHARE = 4  # a supplier taking part of a line takes at least 1/SHARE of it
 
-def candidate(t, vendors, hub, direct):
+
+def reference(t, vendors):
+    """Reference value per pack in AED, independent of the winning price."""
+    out = {}
+    for x in t.lines:
+        ref = products[x.item]["ref"]
+        if not ref:
+            offers = [v["prices"][x.item] for v in vendors if x.item in v["prices"]]
+            ref = max(offers, default=10000)
+        out[x.item] = max(1, ref // 100)
+    return out
+
+
+def build(t, vendors, hub, direct):
+    """Constraint model for one pickup hub. Returns the model and its goals."""
     route = itinerary(t, hub, direct=direct)
     if not route:
         return
@@ -17,9 +46,8 @@ def candidate(t, vendors, hub, direct):
     rows = []
     logistics = 0
     participation = 0
-    # Reference points use requested units, independent of the winning price.
     units = sum(x.qty for x in t.lines)
-    factors = {x.item: (products[x.item]["ref"] or 41500) // 100 for x in t.lines}
+    factors = reference(t, vendors)
     base = max(1, sum(factors[x.item] * x.qty for x in t.lines))
     active = []
     for v in vendors if units else []:
@@ -37,7 +65,16 @@ def candidate(t, vendors, hub, direct):
             k = line.item
             if k not in v["prices"] or (line.vendor and v["id"] != line.vendor):
                 continue
-            q = m.new_int_var(0, min(line.qty, v["stock"][k]), v["id"] + k)
+            most = min(line.qty, v["stock"][k])
+            if most <= 0:
+                continue
+            q = m.new_int_var(0, most, v["id"] + k)
+            # No token slices: a supplier takes a real share of a line, or
+            # everything it has in stock when that is smaller.
+            used = m.new_bool_var(v["id"] + k + "_used")
+            least = min(most, max(1, -(-line.qty // SHARE)))
+            m.add(q >= least * used)
+            m.add(q <= most * used)
             amounts[k].append(q)
             spend[products[k]["category"]] += q * v["prices"][k]
             entries.append((q, factors[k]))
@@ -86,14 +123,24 @@ def candidate(t, vendors, hub, direct):
         m.add(spend[key] <= limit)
     if t.budget:
         m.add(total <= t.budget)
-    cost, ease, community = t.weights
     effort = route["minutes"] + sum(active) * 5 + direct * 12
-    # All three terms are expressed relative to the same basket reference.
-    m.minimize(
-        (cost * 10 + 1) * total
-        + ease * effort * max(20, base * 3)
-        - community * participation * 120
+    return dict(
+        m=m,
+        rows=rows,
+        route=route,
+        hub=hub,
+        direct=direct,
+        total=total,
+        effort=effort,
+        community=participation,
+        spend=spend,
+        service=service,
     )
+
+
+def run(b, objective):
+    m = b["m"]
+    m.minimize(objective)
     solver = cp.CpSolver()
     solver.parameters.num_search_workers = 1
     solver.parameters.max_time_in_seconds = 1.0
@@ -102,6 +149,7 @@ def candidate(t, vendors, hub, direct):
         raise TimeoutError("Search timed out. Try a smaller list.")
     if status not in (cp.OPTIMAL, cp.FEASIBLE):
         return
+    value = lambda x: x if isinstance(x, int) else solver.value(x)  # noqa: E731
     items = [
         dict(
             item=k,
@@ -114,43 +162,126 @@ def candidate(t, vendors, hub, direct):
             price=v["prices"][k],
             name=v["name"],
         )
-        for q, k, v, h in rows
+        for q, k, v, h in b["rows"]
         if solver.value(q)
     ]
     return dict(
-        score=solver.objective_value,
         optimal=status == cp.OPTIMAL,
         items=items,
-        route=route,
-        hub=hub,
-        direct=direct,
-        total=solver.value(total),
-        service=service,
-        spend={k: solver.value(s) for k, s in spend.items()},
+        route=b["route"],
+        hub=b["hub"],
+        direct=b["direct"],
+        total=value(b["total"]),
+        service=b["service"],
+        spend={k: value(s) for k, s in b["spend"].items()},
         local=sum(i["price"] * i["qty"] for i in items if i["local"]),
+        goals=dict(
+            cost=value(b["total"]),
+            effort=value(b["effort"]),
+            community=value(b["community"]),
+        ),
     )
 
 
-def solve(t, vendors):
+def options(t):
+    """Pickup arrangements to evaluate: hub per town, plus farm handoff."""
     hubs = [None] if not t.lines else [t.end] if t.delivery else [1, 2, 3, 4]
-    options = [p for h in hubs if (p := candidate(t, vendors, h, False))]
-    if not options:
+    out = [(h, False) for h in hubs]
+    if "farm" in t.stops and t.lines and not t.delivery:
+        out += [(h, True) for h in [1, 2, 3, 4]]
+    return out
+
+
+_anchors, _lock = {}, Lock()
+
+
+def anchors(t, vendors):
+    """Best and worst value of each goal across single-goal optimal plans.
+
+    The ranges do not depend on the priority weights, so the four presets
+    shown together share one cached computation.
+    """
+    key = json.dumps(
+        [t.model_dump(exclude={"weights", "split"}), vendors], sort_keys=True
+    )
+    with _lock:
+        if key in _anchors:
+            return _anchors[key]
+        seen = []
+        for hub, direct in options(t):
+            for goal in ("cost", "effort", "community"):
+                b = build(t, vendors, hub, direct)
+                if not b:
+                    break
+                if goal == "cost":
+                    objective = b["total"] * 1000 + b["effort"]
+                elif goal == "effort":
+                    objective = b["effort"] * 10**7 + b["total"]
+                else:
+                    objective = b["total"] - b["community"] * 10**4
+                r = run(b, objective)
+                if not r:
+                    break
+                seen.append(r["goals"])
+        if not seen:
+            result = None
+        else:
+            result = {
+                g: (
+                    min(s[g] for s in seen) if g != "community" else max(s[g] for s in seen),
+                    max(s[g] for s in seen) if g != "community" else min(s[g] for s in seen),
+                )
+                for g in ("cost", "effort", "community")
+            }
+        if len(_anchors) > 256:
+            _anchors.clear()
+        _anchors[key] = result
+        return result
+
+
+def candidate(t, vendors, hub, direct, ranges):
+    b = build(t, vendors, hub, direct)
+    if not b or not ranges:
+        return
+    # Small floors keep zero-weight goals as tie-breakers, with price first:
+    # between otherwise equal plans the cheaper one wins.
+    w = [x + f for x, f in zip(t.weights, (2, 0.5, 0.5))]
+    span = {g: abs(hi - lo) or 1 for g, (lo, hi) in ranges.items()}
+    a = round(w[0] * SCALE / span["cost"])
+    e = round(w[1] * SCALE / span["effort"])
+    c = round(w[2] * SCALE / span["community"])
+    r = run(b, a * b["total"] + e * b["effort"] - c * b["community"])
+    if not r:
+        return
+    g = r["goals"]
+    best = {k: v[0] for k, v in ranges.items()}
+    r["score"] = (
+        w[0] * (g["cost"] - best["cost"]) / span["cost"]
+        + w[1] * (g["effort"] - best["effort"]) / span["effort"]
+        + w[2] * (best["community"] - g["community"]) / span["community"]
+    )
+    return r
+
+
+def solve(t, vendors, direct=False):
+    ranges = anchors(t, vendors)
+    found = [
+        p
+        for h, d in options(t)
+        if d == direct and (p := candidate(t, vendors, h, d, ranges))
+    ]
+    if not found:
         return
     result = min(
-        options, key=lambda p: (p["score"], p["route"]["minutes"], p["route"]["meters"])
+        found, key=lambda p: (p["score"], p["route"]["minutes"], p["route"]["meters"])
     )
-    result["optimal"] = all(o["optimal"] for o in options)
+    result["optimal"] = all(o["optimal"] for o in found)
     return result
 
 
 def plan(t, vendors):
     best = solve(t, vendors)
-    split = None
-    if "farm" in t.stops and t.lines and not t.delivery:
-        opts = [p for h in [1, 2, 3, 4] if (p := candidate(t, vendors, h, True))]
-        if opts:
-            split = min(opts, key=lambda p: (p["score"], p["route"]["minutes"]))
-            split["optimal"] = all(p["optimal"] for p in opts)
+    split = solve(t, vendors, direct=True) if any(d for _, d in options(t)) else None
     if not best and not (split and t.split):
         relaxed = t.model_copy(update=dict(budget=0, caps={}, weights=[100, 0, 0]))
         minimum = solve(relaxed, vendors)

@@ -89,9 +89,9 @@ const service = spawn(
     await text("Apply reviewed details").click();
     await text("Load sample trip").click();
     await text("Continue to checkout").waitFor();
-    await text("Best value").click();
+    await page.locator(".option", { hasText: "Best value" }).click();
     await text("Continue to checkout").waitFor();
-    await text("Community first").click();
+    await page.locator(".option", { hasText: "Community first" }).click();
     await text("Continue to checkout").waitFor();
     await page.locator("#results").scrollIntoViewIfNeeded();
     await shot("route");

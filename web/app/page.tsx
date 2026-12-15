@@ -223,7 +223,8 @@ export default function Home() {
       </main>
       <footer>
         <span>
-          RIHLA &nbsp; / &nbsp; Al Dhafra · Demo data & illustrative imagery
+          RIHLA &nbsp; / &nbsp; Al Dhafra · Demo data · Illustrations and
+          credited photos
         </span>
         <button onClick={() => go("Business")}>Business</button>
         <button onClick={() => go("Supply")}>Supply</button>

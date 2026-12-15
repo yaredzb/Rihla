@@ -32,6 +32,23 @@ def seed():
     )
 
 
+def upgrade(state):
+    """Add catalogue suppliers and offers introduced after a database was created.
+
+    Existing stock, prices and names are kept as the businesses left them.
+    """
+    known = {v["id"]: v for v in state["vendors"]}
+    for fresh in seed()["vendors"]:
+        v = known.get(fresh["id"])
+        if not v:
+            state["vendors"].append(fresh)
+            continue
+        for item, price in fresh["prices"].items():
+            if item not in v["prices"]:
+                v["prices"][item] = price
+                v["stock"][item] = fresh["stock"][item]
+
+
 @contextmanager
 def transaction():
     # A single aggregate and an immediate write lock keep the local demo atomic.
@@ -43,6 +60,7 @@ def transaction():
         db.execute("begin immediate")
         row = db.execute("select snapshot from demo where id=1").fetchone()
         state = json.loads(row[0]) if row else seed()
+        upgrade(state)
         for key, h in list(state["holds"].items()):
             if h["expires"] <= time.time():
                 release(state, state["holds"].pop(key))

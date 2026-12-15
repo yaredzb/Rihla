@@ -136,8 +136,8 @@ export default function Intake({ db, t, patch, notify, upload }: any) {
       </div>
       <p className="hint">
         {db.online
-          ? "Text and photos are sent to OpenAI for review. Remove personal details."
-          : "Local mode · Text lists and manual entry. Photos require an OpenAI key."}
+          ? `Text and photos are sent to ${db.ai || "the AI service"} for review. Remove personal details.`
+          : "Local mode · Text lists and manual entry. Photos require an AI key."}
       </p>
       {data && (
         <div className="review">

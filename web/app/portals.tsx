@@ -1,4 +1,5 @@
 import { Rec, Price } from "./shared";
+import { photos } from "./photos";
 
 export const done = (o: Rec) =>
   Object.values(o.status).every((s) => s === "Completed");
@@ -79,9 +80,29 @@ export function Legal({ tab }: any) {
       <h1>{tab === "Privacy" ? "Privacy policy" : "Terms of service"}</h1>
       <p>
         {tab === "Privacy"
-          ? "This demo stores profile details, drafts and saved places in your browser and inventory, reported shortages, orders and schedules in a shared local database. With an API key, submitted descriptions and images are processed by OpenAI. Explanations send plan details. Remove personal information before uploading. Raw uploads are not saved in the app database. Clear site data and reset the local database to remove records."
+          ? "This demo stores profile details, drafts and saved places in your browser and inventory, reported shortages, orders and schedules in a shared local database. With an API key, submitted descriptions and images are processed by the configured AI service (Google Gemini or OpenAI). Explanations send plan details. Remove personal information before uploading. Raw uploads are not saved in the app database. Clear site data and reset the local database to remove records."
           : "This local demonstration uses fictional suppliers, prices, visits and stock. Confirmations and schedules simulate orders without payment or fulfilment. Images are illustrative. Routes are modeled and unsuitable for navigation. Availability, accessibility and timing require independent confirmation before travel."}
       </p>
+      {tab === "Terms" && (
+        <>
+          <h2 id="credits">Photo credits</h2>
+          <p>
+            These photographs come from Wikimedia Commons under Creative Commons
+            licences and were resized and cropped. Other images are
+            illustrations made for this demo.
+          </p>
+          <ul className="credits">
+            {Object.values(photos).map((c) => (
+              <li key={c.url}>
+                <a href={c.url} target="_blank" rel="noreferrer">
+                  {c.title}
+                </a>
+                {c.note ? " (" + c.note + ")" : ""} · {c.author} · {c.license}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

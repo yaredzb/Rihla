@@ -1,3 +1,4 @@
+import { photos } from "./photos";
 export type Rec = Record<string, any>;
 export type Line = {
   item: string;
@@ -63,14 +64,56 @@ export async function api(path: string, data?: any) {
     );
   return value;
 }
-export function Picture({ id, label = "" }: { id: number; label?: string }) {
+export function Picture({
+  id,
+  label = "",
+  ar = "",
+}: {
+  id: number | string | null;
+  label?: string;
+  ar?: string;
+}) {
+  if (typeof id === "string" && photos[id]) {
+    const c = photos[id];
+    return (
+      <div
+        className="photo file"
+        role="img"
+        aria-label={label}
+        style={{
+          backgroundImage: `url(/photos/${id}.jpg)`,
+          backgroundPosition: c.focus || "center",
+        }}
+      >
+        <a
+          className="credit"
+          href={c.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          title={`${c.title}${c.note ? " (" + c.note + ")" : ""} · ${c.author} · ${c.license} · cropped`}
+        >
+          Photo: {c.author} · {c.license}
+        </a>
+      </div>
+    );
+  }
+  // Places and products without original photography get a typographic plate.
+  if (id == null || typeof id === "string")
+    return (
+      <div className="photo plate" role="img" aria-label={label}>
+        <span lang="ar" dir="rtl">
+          {ar}
+        </span>
+      </div>
+    );
   return (
     <div
-      className={"photo " + (id < 0 ? "ocean" : "")}
+      className={"photo " + (id === -1 ? "ocean" : id === -2 ? "oasis" : "")}
       role="img"
       aria-label={label}
       style={
-        id < 0
+        typeof id !== "number" || id < 0
           ? {}
           : {
               backgroundPosition:

@@ -6,19 +6,36 @@ import {
   MapTrifold,
   Paperclip,
   Bookmark,
-  X,
 } from "@phosphor-icons/react";
-import { Picture, list, money, Rec } from "./shared";
+import { Picture, list, money, Rec, sample } from "./shared";
+import HowItWorks from "./intro";
 import Atlas from "./atlas";
-export function Explore({ db, go, t, patch, saved, save, notify }: any) {
+import {
+  Glance,
+  Landscapes,
+  Season,
+  Makers,
+  Journeys,
+  PlaceSheet,
+} from "./region";
+export function Explore(ctx: any) {
+  const { db, go, t, patch, saved, save, notify } = ctx;
   const [slide, show] = useState(0),
     [kind, filter] = useState("All"),
     [map, toggle] = useState(false),
+    [area, setArea] = useState(""),
     [detail, open] = useState<Rec>();
   const all = list(db.places),
     slides = all.slice(0, 5),
     p = slides[slide];
-  const items = all.filter((x) => kind === "All" || x.kind === kind);
+  const items = all.filter(
+    (x) => (kind === "All" || x.kind === kind) && (!area || x.region === area),
+  );
+  function pickArea(r: string) {
+    setArea(r);
+    filter("All");
+    document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" });
+  }
   function add(id: string) {
     const has = t.stops.includes(id);
     patch({
@@ -30,14 +47,21 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
     <>
       <section className={"hero " + (slide ? "dark" : "")}>
         <Picture key={slide} id={p.pic} label={p.name} />
-        <div className="caption">
-          <small>
-            Al Dhafra <i>/</i> 0{slide + 1}
-          </small>
-          <button onClick={() => open(p)}>
-            <h1>{p.name}</h1>
+        <div className="caption pitch">
+          <small>RIHLA · Al Dhafra journey planner</small>
+          <h1>
+            Plan the trip.
+            <br />
+            Shop from the people who live there.
+          </h1>
+          <p>
+            Tell RIHLA where you’re going in Abu Dhabi’s western region and what
+            you need. It plans your route and sources your supplies from local
+            farms and family businesses, within your budget.
+          </p>
+          <button className="place" onClick={() => open(p)}>
+            <span>0{slide + 1}</span> {p.name} · {p.subtitle}
           </button>
-          <em>{p.subtitle}</em>
         </div>
         <div className="slider">
           <div className="track">
@@ -84,6 +108,17 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
           View regional map
         </button>
       </div>
+      <HowItWorks
+        demo={() => {
+          patch(sample());
+          go("Journey");
+          notify("Sample trip loaded: a family of five visiting Liwa");
+        }}
+        go={go}
+      />
+      <Glance />
+      <Landscapes db={db} pick={pickArea} />
+      <Season db={db} open={open} go={go} />
       <section className="wrap" id="discover">
         <div className="row">
           <h2>Discover Al Dhafra</h2>
@@ -92,6 +127,14 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
             {map ? "View grid" : "Map view"}
           </button>
         </div>
+        {area && (
+          <p className="area-chip">
+            Showing the {area}
+            <button className="link" onClick={() => setArea("")}>
+              Show all landscapes
+            </button>
+          </p>
+        )}
         <div className="tabs">
           {["All", "Coast", "Desert", "Heritage", "Farms", "Food"].map((k) => (
             <button key={k} aria-pressed={kind === k} onClick={() => filter(k)}>
@@ -115,7 +158,7 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
                 onClick={() => open(x)}
                 aria-label={"Discover " + x.name}
               >
-                <Picture id={x.pic} />
+                <Picture id={x.pic} label={x.name} ar={x.ar} />
               </button>
               <div className="row">
                 <small>
@@ -136,8 +179,11 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
                   />
                 </button>
               </div>
-              <button onClick={() => open(x)}>
+              <button onClick={() => open(x)} className="card-title">
                 <h3>{x.name}</h3>
+                <span className="ar" lang="ar">
+                  {x.ar}
+                </span>
               </button>
               <div className="row">
                 <span>
@@ -151,43 +197,21 @@ export function Explore({ db, go, t, patch, saved, save, notify }: any) {
           ))}
         </div>
       </section>
+      <Journeys {...ctx} />
+      <Makers db={db} go={go} />
       {detail && (
-        <div className="veil" onClick={() => open(undefined)}>
-          <section
-            className="dialog"
-            role="dialog"
-            aria-label={detail.name}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="row">
-              <small>{detail.kind}</small>
-              <button aria-label="Close" onClick={() => open(undefined)}>
-                <X />
-              </button>
-            </div>
-            <div className="image">
-              <Picture id={detail.pic} />
-            </div>
-            <h2>{detail.name}</h2>
-            <p>{detail.description}</p>
-            <p>
-              {detail.minutes} min ·{" "}
-              {detail.price ? money(detail.price) + " per guest" : "Free entry"}{" "}
-              · Demo visit
-            </p>
-            <button
-              className="btn"
-              onClick={() => {
-                add(detail.id);
-                open(undefined);
-              }}
-            >
-              {t.stops.includes(detail.id)
-                ? "Remove from journey"
-                : "Add to journey"}
-            </button>
-          </section>
-        </div>
+        <PlaceSheet
+          key={detail.id}
+          db={db}
+          place={detail}
+          has={t.stops.includes(detail.id)}
+          open={open}
+          add={(id: string) => {
+            add(id);
+            open(undefined);
+          }}
+          close={() => open(undefined)}
+        />
       )}
     </>
   );

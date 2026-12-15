@@ -46,3 +46,34 @@ def test_offline_fallback(monkeypatch):
     parsed = intelligence.extract(intelligence.Request(text="2 kg dates"))
     assert not parsed["online"]
     assert parsed["suggestions"][0][0]["packs"] == 2
+
+
+def test_gemini_extraction_and_explanation(monkeypatch):
+    from api import gemini
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    calls = []
+
+    def fake(system, parts, schema=None, timeout=35):
+        calls.append((system, parts, schema))
+        if schema:
+            return (
+                '{"origin": "Abu Dhabi", "destination": "Liwa", "people": 5, "days": 3,'
+                ' "budget_aed": 1500, "stops": ["forts"], "items": [{"name": "dates",'
+                ' "quantity": 2, "unit": "kg", "receipt_total_aed": null, "evidence": "2 kg dates"}],'
+                ' "clarify": [], "preferences": [], "interests": ["Heritage"], "step_free": null}'
+            )
+        return "A short explanation."
+
+    monkeypatch.setattr(gemini, "generate", fake)
+    assert intelligence.provider() == "Gemini"
+    image = "data:image/png;base64,iVBORw0KGgo="
+    parsed = intelligence.extract(intelligence.Request(text="list", image=image))
+    assert parsed["online"] and parsed["stops"] == ["forts"]
+    assert calls[0][1][1] == {"inlineData": {"mimeType": "image/png", "data": "iVBORw0KGgo="}}
+    vs = store.seed()["vendors"]
+    t = Trip(stops=["farm"], lines=[Line(item="dates", qty=2)], weights=[0, 0, 100])
+    result = dict(plan=plan(t, vs), priorities=t.weights)
+    assert intelligence.explain(result) == "A short explanation."
+    sent = calls[-1][1][0]["text"]
+    assert "main priority: community" in sent and "'route'" not in sent
