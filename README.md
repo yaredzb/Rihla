@@ -1,6 +1,6 @@
 # RIHLA
 
-Plan a visit to Al Dhafra, compare pickup options, confirm one demo order across suppliers and repeat the process for commercial purchasing. See [implementation.md](implementation.md) for the design decisions.
+Plan a visit to Al Dhafra, compare pickup options, confirm one demo order across suppliers and repeat the process for commercial purchasing. See the [development handoff](HANDOFF.md) for current status and [implementation plan](implementation.md) for design decisions.
 
 ## Open the app on this computer
 
