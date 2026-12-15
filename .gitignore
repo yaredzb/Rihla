@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+.next/
+web/out/
+__pycache__/
+*.pyc
+*.sqlite*
+*.tsbuildinfo
+.env*
+.pytest_cache/
+*.log
+screens/
+.ruff_cache/
+RIHLA-handoff*.zip

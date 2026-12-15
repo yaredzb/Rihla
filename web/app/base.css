@@ -1,0 +1,387 @@
+:root {
+  --wine: #471d30;
+  --ice: #c4dadd;
+  --paper: #f3f3ef;
+  --ink: #123743;
+  --copper: #94523f;
+  --line: #12374338;
+  --serif: "Bodoni Moda Variable", Georgia, serif;
+  --pad: 6vw;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.5 "DM Sans Variable",
+    Arial,
+    sans-serif;
+}
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: inherit;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #ab664f;
+  outline-offset: 3px;
+}
+svg {
+  flex-shrink: 0;
+}
+button svg {
+  font-size: 23px;
+  stroke-width: 1;
+}
+header,
+nav,
+.tools,
+footer,
+.row,
+.tabs,
+.actionbar,
+.slider,
+.track {
+  display: flex;
+  align-items: center;
+}
+header {
+  justify-content: space-between;
+  position: relative;
+  padding: 0 var(--pad);
+  height: 89px;
+  border-bottom: 1px solid var(--line);
+  z-index: 8;
+}
+header.overlay {
+  position: absolute;
+  inset: 0 0 auto;
+  color: #102934;
+  border: none;
+}
+body:has(.hero.dark) header {
+  color: var(--paper);
+}
+.brand {
+  font: 550 27px/1 var(--serif);
+  letter-spacing: 0.42em;
+}
+nav {
+  gap: clamp(20px, 3vw, 60px);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  font-weight: 500;
+}
+nav button {
+  height: 41px;
+  border-bottom: 1.5px solid transparent;
+}
+nav [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: currentColor;
+}
+.tools {
+  gap: 22px;
+}
+.role {
+  gap: 8px;
+}
+.role svg:first-child,
+.bag svg {
+  font-size: 26px;
+}
+.bag {
+  position: relative;
+}
+.bag b {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  background: var(--wine);
+  color: var(--paper);
+  font-size: 11px;
+  border-radius: 50%;
+  width: 17px;
+  text-align: center;
+}
+.hamb {
+  display: none;
+}
+.pop {
+  position: absolute;
+  right: var(--pad);
+  top: 72px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 24px;
+  min-width: 220px;
+  border: 1px solid var(--line);
+}
+.pop button {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+main {
+  min-height: 80vh;
+}
+.wrap {
+  padding: 54px var(--pad) 84px;
+  max-width: 1770px;
+  margin: auto;
+}
+h1,
+h2,
+h3,
+em {
+  font: 400 clamp(45px, 5vw, 86px)/1.12 var(--serif);
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+h2 {
+  font-size: clamp(34px, 3.35vw, 60px);
+}
+h3 {
+  font-size: clamp(25px, 2.1vw, 36px);
+  letter-spacing: -0.04em;
+}
+em {
+  font-style: italic;
+  font-size: clamp(28px, 2.5vw, 45px);
+  letter-spacing: -0.03em;
+}
+small {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+p {
+  max-width: 65ch;
+}
+a {
+  color: inherit;
+}
+footer {
+  background: var(--wine);
+  color: var(--paper);
+  padding: 32px var(--pad);
+  gap: 22px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+footer span {
+  margin-right: auto;
+}
+.row {
+  gap: 15px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 0;
+}
+.btn {
+  background: var(--wine);
+  color: var(--paper);
+  min-height: 52px;
+  padding: 12px 24px;
+  font-weight: 500;
+  justify-content: center;
+  text-align: center;
+}
+.ice {
+  background: var(--ice);
+  color: var(--ink);
+}
+.link {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  font-size: 15px;
+}
+.btn:hover {
+  filter: brightness(1.09);
+}
+.tabs {
+  gap: 30px;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+  margin: 18px 0 28px;
+}
+.tabs button {
+  padding: 9px 0 14px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.tabs [aria-pressed="true"] {
+  color: var(--wine);
+  font-weight: 650;
+}
+.notice {
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--paper);
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16px 26px;
+  z-index: 25;
+  width: max-content;
+  max-width: 94vw;
+}
+.veil {
+  background: #041d2b80;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 15;
+}
+.dialog {
+  padding: 26px;
+  background: var(--paper);
+  width: min(520px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+.dialog .image {
+  aspect-ratio: 2;
+  margin-bottom: 20px;
+}
+.dialog .btn {
+  width: 100%;
+}
+.loading {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  background: var(--ice);
+}
+.hero.dark {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  body:has(.hero) nav {
+    border-top: 0;
+  }
+  .hero.dark .slider {
+    bottom: 20%;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --pad: 5.5vw;
+  }
+  body {
+    padding-bottom: 66px;
+    font-size: 15px;
+  }
+  header {
+    height: 68px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .role {
+    display: none;
+  }
+  .hamb {
+    display: flex;
+  }
+  .hamb svg {
+    font-size: 27px;
+  }
+  .tools {
+    gap: 16px;
+  }
+  .pop {
+    top: 60px;
+  }
+  nav {
+    position: fixed;
+    left: 0;
+    transform: none;
+    bottom: 0;
+    width: 100%;
+    background: var(--paper);
+    padding: 7px var(--pad) max(13px, env(safe-area-inset-bottom));
+    justify-content: space-between;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    gap: 10px;
+    font-size: 14px;
+  }
+  body:has(.hero) nav {
+    color: var(--paper);
+    background: var(--wine);
+  }
+  .wrap {
+    padding-block: 28px 50px;
+  }
+  .row {
+    gap: 8px;
+  }
+  .tabs {
+    gap: 23px;
+    margin: 10px 0 20px;
+  }
+  .tabs button {
+    padding-bottom: 10px;
+  }
+  footer {
+    gap: 15px;
+  }
+  footer span {
+    width: 100%;
+  }
+  .notice {
+    bottom: 77px;
+  }
+  .link {
+    font-size: 14px;
+  }
+  small {
+    font-size: 11px;
+  }
+  button svg {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

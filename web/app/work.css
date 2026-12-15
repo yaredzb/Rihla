@@ -1,0 +1,229 @@
+.heading {
+  margin: 12px 0 40px;
+}
+.heading small {
+  color: var(--copper);
+  margin-bottom: 14px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  margin-top: 42px;
+  align-items: start;
+}
+.columns > div {
+  min-width: 0;
+}
+input:not([type="checkbox"], [type="radio"], [type="range"]),
+select,
+textarea {
+  display: block;
+  border: 1px solid #12374365;
+  width: 100%;
+  padding: 12px;
+  min-height: 48px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+label {
+  display: block;
+  font-size: 14px;
+  margin: 15px 0;
+}
+label select,
+label input {
+  margin-top: 5px;
+}
+label input[type="checkbox"],
+label input[type="radio"] {
+  margin: 0 9px 0 0;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+input {
+  accent-color: var(--wine);
+}
+input[type="range"] {
+  display: block;
+  width: 100%;
+}
+select {
+  margin: 10px 0 18px;
+}
+textarea {
+  resize: vertical;
+  margin: 18px 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  align-items: center;
+  gap: 0 12px;
+}
+.fields select {
+  margin-bottom: 0;
+}
+.intake,
+.review {
+  background: #dce9e8;
+  padding: clamp(18px, 2.2vw, 40px);
+}
+.review {
+  padding: 22px 0 0;
+}
+.actions,
+.choices,
+.file {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.choices {
+  gap: 8px;
+  margin: 18px 0;
+}
+.choices button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  padding: 10px 15px;
+}
+.choices button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.block {
+  padding: 27px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+}
+h3 + form,
+.block h3 {
+  margin: 9px 0 15px;
+}
+.line,
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 13px 0;
+}
+.line input[type="number"]:not([type="checkbox"]) {
+  max-width: 92px;
+}
+.line b {
+  margin-right: auto;
+}
+summary {
+  font-weight: 500;
+  padding: 7px 0;
+}
+.file {
+  cursor: pointer;
+  gap: 5px;
+  position: relative;
+}
+.file input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 2px solid var(--wine);
+}
+.hint,
+.atlas div,
+.stop p {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.atlas {
+  background: #d8e6e6;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+.atlas svg {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+}
+.atlas g {
+  cursor: pointer;
+}
+.atlas div {
+  padding: 12px;
+}
+.stop {
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.stop p {
+  margin: 6px 0;
+}
+.stop span {
+  white-space: nowrap;
+}
+.total {
+  font: 500 27px var(--serif);
+  border-top: 1px solid var(--ink);
+  color: var(--wine);
+}
+.thumb {
+  width: 18%;
+  aspect-ratio: 1;
+}
+.grow {
+  flex: 1;
+}
+.wide {
+  width: 100%;
+}
+.bar {
+  height: 8px;
+  background: var(--wine);
+}
+.supply {
+  padding-bottom: 0;
+}
+.supply .columns,
+.supply .block:first-child {
+  margin-top: 0;
+}
+.skeleton {
+  padding: 30px;
+  background: var(--ice);
+  height: 330px;
+  animation: loading 1.5s infinite alternate;
+}
+@keyframes loading {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (max-width: 850px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin-top: 26px;
+  }
+  .heading {
+    margin-bottom: 22px;
+  }
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .actions {
+    gap: 12px;
+  }
+  .block {
+    padding-block: 18px;
+  }
+  .stop {
+    font-size: 14px;
+  }
+  .planner > .columns > div:first-child > .btn {
+    width: 100%;
+  }
+}

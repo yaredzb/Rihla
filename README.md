@@ -1,0 +1,63 @@
+# RIHLA
+
+Plan a visit to Al Dhafra, compare pickup options, confirm one demo order across suppliers and repeat the process for commercial purchasing. See [implementation.md](implementation.md) for the design decisions.
+
+## Open the app on this computer
+
+Double-click **Start RIHLA.cmd**. The launcher opens [RIHLA](http://127.0.0.1:8010) in your browser. Keep the server window open. Press Ctrl+C in that window to stop it. If a server is already running, the launcher just opens the app.
+
+Everything here is a local hackathon simulation. Use fictional information only. Portal switching has no authentication. Keep the server on loopback. No purchases, bookings, messages or payments leave the demo.
+
+## Three-minute walkthrough
+
+1. On **Explore**, change destinations and try the regional map. Select **Plan my journey**, then **Load sample trip** for a family of five visiting Liwa. To test input separately, upload [family-list.txt](data/family-list.txt), inspect the pack sizes and tick the suggested lines you accept. Loading the sample replaces the current draft.
+2. Switch from **Best value** to **Community first**. Inspect the supplier split, total and local spending. Try one hub versus farm collection. Remove the farm to see its pickup disappear. Open the conventional comparison. Lower the budget to AED 100 to see alternatives, then restore it.
+3. Choose **Continue to checkout**. This rechecks current stock, terms and capacity. Confirm within ten minutes. Check **Profile** for the order and use the footer or portal menu to open **Business**. Choose a supplier with an open order. Mark it preparing, ready and completed. Repeat for the other suppliers and complete the visit under Experience hosts. Return to Profile for completed impact.
+4. In **Supply**, add dates, set a limit and choose today's date in Dubai. Schedule a weekly list and approve the first quote. Try another schedule with automatic approval enabled and an AED 1 limit to see a blocked cycle. The server checks due dates every minute while running. Future dates do not reserve stock.
+5. To demonstrate a shortage, change available inventory in Business. In Journey, pin that supplier for the affected product. Increase the quantity above availability, then report unmet demand. Inspect Business insights.
+
+## New installation or rebuild
+
+Tested on Windows with Python 3.14, Node 24, npm 11 and Edge. First installation needs internet. Run these commands from the project root in PowerShell.
+
+```powershell
+.\scripts\setup.ps1
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8010
+```
+
+The setup script creates a project virtual environment, installs requirements, runs npm ci and builds the Next.js static export. For frontend changes run `npm run build` and restart the server. For development run `npm run dev` and, separately, `.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload --port 8000`. Use the default Next port 3000.
+
+### Optional hosted AI
+
+Set OPENAI_API_KEY in the server environment before launch. RIHLA_MODEL defaults to gpt-4.1-mini. Use a model that supports structured Responses and images. Do not place a key in browser code, the launcher or source control. Hosted requests may incur charges. The service sends submitted text and images to OpenAI when configured. The explanation button sends computed plan data. Remove personal details from receipts.
+
+Without a key, local matching, manual editing, the sample, TXT/CSV lists, optimization, comparison, checkout and portals work offline. The simple parser is intentionally limited. Verify quantities, unit conversions, exclusions, dates and budgets manually. Photos require hosted vision. JPEG, PNG and WebP files must be under 4.8 MB. No gallery uploads are persisted by the server. The demo keeps drafts in browser storage and orders in SQLite.
+
+## Checks
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+npm run build
+node scripts/journey.cjs
+```
+
+The browser test starts a separate instance on 8127 with an isolated database under screens, disables hosted AI, exercises all portals and saves local screenshots. Requires installed Edge. Set BROWSER_CHANNEL to chrome for Chrome. The visual preview helper scripts/preview.cjs expects the main server on 8010.
+
+To start with clean records, stop the server and rename data/demo.sqlite to an unused backup name. Clear site storage for the local origin, then relaunch. Alternatively set RIHLA_DB to another database path and use a new browser profile.
+
+## How calculations work
+
+- **api/catalog.py** defines supported places, fictional suppliers, product units, reference prices and validation. The catalogue has nine product types and eight supplier profiles. A chain is included as a comparison supplier. Prices use integer fils. A zero overall budget means no cap.
+- **api/intelligence.py** validates hosted extraction with Pydantic. Local MiniLM embeddings rank catalogue descriptions by cosine similarity. Users approve the match. Only whole recognized equivalent packs carry over a receipt total. Unmatched reference prices are excluded from both comparison subtotals.
+- **api/routing.py** enumerates orders of selected stops for each candidate hub, using directed road distances and minutes. Visits start at 08:00 and must finish by 18:00, with 15 minutes per collection. Each hub has a shortest feasible route. The display is a modeled itinerary, unsuitable for navigation.
+- **api/solver.py** assigns exact requested quantities with OR-Tools CP-SAT. Reachable supplier groups depend on road time, preparation time and the pickup window. Hard constraints include stock, capacity, supplier locks, accessibility and budgets. Ranking combines price, elapsed time, handling effort and reference-valued local sourcing. Producer and family shares earn extra weight. Distribution credit requires at least 10% of basket reference value and concentration credit caps at half. These are adjustable demo assumptions. Price rises alone cannot increase participation. The app compares a single hub to optional farm collection at an existing visit. Substitution examples cover Khalas and Rutab dates.
+- **api/store.py** serializes checkout changes in a SQLite transaction. **api/supply.py** checks each cycle against current rules. Delivery windows are requests and routing is town-level. The service does not dispatch a carrier or guarantee a delivery slot. Demo schedules order exact catalogue items only.
+- Visitor fees are AED 2 service and AED 5 hub handling plus AED 2 and 6 fils per road minute per consolidated supplier. Commercial fees use AED 5 service and AED 18 delivery plus supplier handling. A farm handoff bypasses its transfer fee. Completed experience commission is 10%. Local spending reports independent goods sales, excluding fees and bookings. It does not estimate profits or verified retention. Seasonal summaries use December and January. Forecasting is deferred.
+
+## Data and attribution
+
+- Driving distances, modeled durations and simplified route shapes from [OSRM](https://project-osrm.org/) using [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The matrix includes a comparison market. The offline SVG uses [Natural Earth](https://www.naturalearthdata.com/) shapes via world-atlas. scripts/roads.cjs converts a saved OSRM multi-leg response with GeoJSON steps to the map fixture. Regional anchors are illustrative and require local validation. [Tel Moreeb regional reference](https://visitabudhabi.ae/en/things-to-do/nature-and-wildlife/natural-wonders/tel-moreeb).
+- Quantized [MiniLM model and tokenizer](https://huggingface.co/Xenova/all-MiniLM-L6-v2) included for offline inference. See the [original model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
+- Images in web/public are original AI-generated travel illustrations. They document no real supplier, partnership or exact site. Bodoni Moda and DM Sans are served locally via Fontsource. Icons are Phosphor.
+
+This is a single-machine demo. Before any public launch add identity and tenant isolation, permission enforcement, private storage, reviewed data policies, live stock feeds, verified route and accessibility information, payment infrastructure and production scheduling.
