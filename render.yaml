@@ -7,7 +7,7 @@ services:
     plan: free
     region: frankfurt
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/state
+    healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: GEMINI_API_KEY

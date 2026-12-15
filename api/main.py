@@ -29,10 +29,26 @@ async def background():
         await asyncio.sleep(60)
 
 
+def warm():
+    """Load the matching model and solver once, so the first visitor after a
+    restart does not wait for them."""
+    import logging
+
+    try:
+        intelligence.matches("dates")
+        with store.transaction() as s:
+            vendors = s["vendors"]
+        plan(Trip(lines=[{"item": "dates", "qty": 1}], stops=["farm"]), vendors)
+    except Exception:
+        logging.exception("Warm-up failed; first requests may be slower.")
+
+
 @asynccontextmanager
 async def lifespan(app):
     worker = asyncio.create_task(background())
+    warming = asyncio.create_task(asyncio.to_thread(warm))
     yield
+    warming.cancel()
     worker.cancel()
 
 
@@ -43,6 +59,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/health")
+def health():
+    """Cheap endpoint for uptime pings and Render's health check."""
+    return {"ok": True}
 
 
 @app.exception_handler(ValueError)
