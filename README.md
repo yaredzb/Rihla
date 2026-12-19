@@ -4,6 +4,23 @@ RIHLA plans a day out in Al Dhafra, in the west of Abu Dhabi. Pick a place, or d
 
 The current app is in [`frontend/`](frontend/) (Next.js, shadcn/ui, MapLibre) and talks to the FastAPI service in [`api/`](api/). See [frontend/README.md](frontend/README.md) for the screens and structure. The earlier prototype in `web/` is described further down.
 
+## See it
+
+[![The RIHLA walkthrough: asking the AI agent for a Liwa day](docs/images/walkthrough-preview.gif)](frontend/public/film/walkthrough.mp4)
+
+▶️ **[Watch the full walkthrough (1 min 54 s)](frontend/public/film/walkthrough.mp4)**: a recording of the real app, from asking the agent to a family kitchen preparing the order. The same film plays on the home page.
+
+| | |
+| --- | --- |
+| ![Explore: the home page with the AI agent prompt](docs/images/explore.jpg) | ![The AI agent proposing a Liwa day with its total and stops](docs/images/agent.jpg) |
+| **Explore.** Ask for a day out in your own words, or start from a place. | **AI agent.** It searches, prices the route and proposes a plan you can apply. |
+| ![Discover: the map with a selected place and what pairs well with it](docs/images/discover.jpg) | ![My trip: supplies suggested for the chosen places, with a search for honey](docs/images/supplies.jpg) |
+| **Discover.** Every place on a map, with what pairs well with it nearby. | **What to bring.** Supplies suggested for your places, from local suppliers on the route. |
+| ![The planned route with timings, pickups and total cost](docs/images/plan.jpg) | ![Bookings: each supplier's progress and rating buttons](docs/images/bookings.jpg) |
+| **Route and cost.** Order of stops, pickups and the full price. | **Bookings.** Follow each supplier as they prepare the order, then rate them. |
+| ![Business workspace: a new order waiting to be prepared](docs/images/workspace.jpg) | ![Closing card: Your day out in Al Dhafra starts with one place](docs/images/closing.jpg) |
+| **Business workspace.** Orders, customers and stock for local family businesses. | **Start planning.** Your day out in Al Dhafra starts with one place. |
+
 ## Run it locally
 
 Tested on Windows with Python 3.14 and Node 24. From the project root:
