@@ -17,6 +17,7 @@ from ortools.sat.python import cp_model as cp
 
 from .catalog import places, products
 from .routing import itinerary, leg
+from .schedule import schedule
 
 SCALE = 1_000_000  # integer resolution for normalized objective weights
 SHARE = 4  # a supplier taking part of a line takes at least 1/SHARE of it
@@ -331,5 +332,9 @@ def plan(t, vendors):
     result["singleTotal"] = best and best["total"]
     result["splitTotal"] = split and split["total"]
     result["other"] = best if split and t.split else split
+    if not t.delivery:
+        result["schedule"] = schedule(
+            t, result["route"], result["hub"], result["direct"]
+        )
     result["baseline"] = itinerary(t, extra=[7] if t.lines and not t.delivery else [])
     return result

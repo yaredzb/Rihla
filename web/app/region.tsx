@@ -1,10 +1,11 @@
 // Editorial sections for Explore: landscapes, season calendar, makers and
 // ready-made journeys. Copy is illustrative; event rows carry their own status.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarBlank,
   HouseLine,
+  MapPin,
   Plant,
   Storefront,
   X,
@@ -381,7 +382,7 @@ function Route({ db, nodes }: { db: Rec; nodes: number[] }) {
   );
 }
 
-export function Journeys({ db, patch, go, notify, defaults }: any) {
+export function Journeys({ db, patch, go, notify, defaults, setReading }: any) {
   return (
     <section className="journeys">
       <div className="wrap">
@@ -421,9 +422,10 @@ export function Journeys({ db, patch, go, notify, defaults }: any) {
                 <button
                   className="btn ice"
                   onClick={() => {
+                    setReading(null);
                     patch({ ...empty, ...defaults, ...j.trip });
-                    notify("Journey loaded. Your previous draft was replaced.");
-                    go("Journey");
+                    notify("Route loaded. Change anything you like.");
+                    go("Journey/check");
                   }}
                 >
                   Plan this journey <ArrowRight />
@@ -434,6 +436,34 @@ export function Journeys({ db, patch, go, notify, defaults }: any) {
         </div>
       </div>
     </section>
+  );
+}
+
+// Google's map loads only when asked for: it is an outside service.
+function PlaceMap({ place }: { place: Rec }) {
+  const [on, show] = useState(false);
+  const q = encodeURIComponent(place.map.query);
+  return (
+    <div className="place-map">
+      {on ? (
+        <iframe
+          title={"Google map of " + place.map.query}
+          src={`https://www.google.com/maps?q=${q}&z=${place.map.exact ? 11 : 10}&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <button className="btn ice" onClick={() => show(true)}>
+          <MapPin size={20} /> Show on Google Maps
+        </button>
+      )}
+      {!place.map.exact && (
+        <p className="hint">
+          Shows the area around {place.map.query.split(",")[0]}, not an exact
+          address.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -508,6 +538,7 @@ export function PlaceSheet({ db, place, close, add, has, open }: any) {
           </div>
         </dl>
         <p className="tip">{place.tip}</p>
+        {place.map && <PlaceMap place={place} />}
         {happening.map((e: Rec) => (
           <div className="sheet-event" key={e.id}>
             <CalendarBlank size={20} />

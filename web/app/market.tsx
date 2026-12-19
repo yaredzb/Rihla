@@ -17,8 +17,8 @@ export function Market({ db, t, line, go, notify }: any) {
       <Heading over="Al Dhafra / Local sourcing" title="The market">
         <p className="lede">
           Every product a trip might need, with prices from local farms, family
-          kitchens and the regional chain side by side. Add items here and the
-          Journey planner decides who supplies them.
+          kitchens and the regional chain side by side. Add what you need, then
+          continue to your trip to compare who can supply it.
         </p>
       </Heading>
       <form
@@ -107,7 +107,7 @@ export function Market({ db, t, line, go, notify }: any) {
                   >
                     <Minus />
                   </button>
-                  <button onClick={() => go("Journey")}>
+                  <button onClick={() => go("Journey/check")}>
                     {l.qty} in basket
                   </button>
                   <button

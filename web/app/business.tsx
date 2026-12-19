@@ -49,7 +49,7 @@ function Stock({ v, k, ctx }: any) {
   );
 }
 export function Business(ctx: any) {
-  const { db, act, notify } = ctx;
+  const { db, act, notify, step } = ctx;
   const [key, pick] = useState(db.vendors[0].id),
     v = db.vendors.find((x: Rec) => x.id === key);
   const orders = db.orders.filter((o: Rec) => o.status[key]);
@@ -62,7 +62,24 @@ export function Business(ctx: any) {
     sales.filter(filter).reduce((a: number, o: Rec) => a + amount(o), 0);
   return (
     <section className="wrap">
-      <Heading over="Business / Demo portal" title="Business studio" />
+      <Heading
+        over="Business / Demo portal"
+        title={
+          step === "catalogue"
+            ? "Catalogue"
+            : step === "sales"
+              ? "Sales"
+              : "Orders to prepare"
+        }
+      >
+        <p>
+          {step === "catalogue"
+            ? "Keep stock and prices current. Visitors see changes straight away."
+            : step === "sales"
+              ? "What this business has sold through RIHLA."
+              : "Orders from visitors and repeat buyers for this business."}
+        </p>
+      </Heading>
       <select
         aria-label="Select business"
         value={key}
@@ -81,39 +98,10 @@ export function Business(ctx: any) {
         ))}
         <option value="host">Experience hosts</option>
       </select>
-      <div className="columns">
-        <div>
-          <h2 id="Orders">Fulfilment</h2>
-          <Orders ctx={ctx} vendor={key} orders={orders} />
-        </div>
-        {v ? (
-          <div>
-            <h2 id="Insights">Sales & demand</h2>
-            <Price label="Completed gross sales" n={total(() => true)} />
-            <Price label="Recurring orders" n={total((o) => !!o.schedule)} />
-            <Price
-              label="December & January"
-              n={total((o) =>
-                [0, 11].includes(new Date(o.created * 1000).getMonth()),
-              )}
-            />
-            <Price
-              label="Other months"
-              n={total(
-                (o) => ![0, 11].includes(new Date(o.created * 1000).getMonth()),
-              )}
-            />
-            <p className="hint">
-              Network requests for unavailable products · Enquiries only
-            </p>
-            {Object.keys(db.unmet).map((k) => (
-              <div key={k}>
-                {db.products[k].name} · {db.unmet[k]} requests
-              </div>
-            ))}
-            {!Object.keys(db.unmet).length && "No shortages reported."}
-            <div className="block">
-              <h2 id="Catalogue">Catalogue</h2>
+      <div className="narrow portal-body">
+        {step === "catalogue" ? (
+          v ? (
+            <>
               <form
                 className="fields"
                 key={key + v.capacity + v.name}
@@ -152,28 +140,63 @@ export function Business(ctx: any) {
                   k={k}
                 />
               ))}
-            </div>
-          </div>
+            </>
+          ) : (
+            <p>
+              Experience hosts offer visits, so they have no stock. Choose a
+              goods supplier above to manage a catalogue.
+            </p>
+          )
+        ) : step === "sales" ? (
+          v ? (
+            <>
+              <Price label="Completed gross sales" n={total(() => true)} />
+              <Price label="Recurring orders" n={total((o) => !!o.schedule)} />
+              <Price
+                label="December & January"
+                n={total((o) =>
+                  [0, 11].includes(new Date(o.created * 1000).getMonth()),
+                )}
+              />
+              <Price
+                label="Other months"
+                n={total(
+                  (o) =>
+                    ![0, 11].includes(new Date(o.created * 1000).getMonth()),
+                )}
+              />
+              <p className="hint">
+                Network requests for unavailable products · Enquiries only
+              </p>
+              {Object.keys(db.unmet).map((k) => (
+                <div key={k}>
+                  {db.products[k].name} · {db.unmet[k]} requests
+                </div>
+              ))}
+              {!Object.keys(db.unmet).length && "No shortages reported."}
+            </>
+          ) : (
+            <>
+              <Price
+                label="Completed bookings"
+                n={sales.reduce(
+                  (n: number, o: Rec) => n + o.plan.spend.Experiences,
+                  0,
+                )}
+              />
+              <p>Demo commission · 10% on completed bookings</p>
+              <Price
+                label="Commission"
+                n={sales.reduce(
+                  (n: number, o: Rec) =>
+                    n + Math.round(o.plan.spend.Experiences * 0.1),
+                  0,
+                )}
+              />
+            </>
+          )
         ) : (
-          <div>
-            <h2 id="Insights">Bookings</h2>
-            <Price
-              label="Completed bookings"
-              n={sales.reduce(
-                (n: number, o: Rec) => n + o.plan.spend.Experiences,
-                0,
-              )}
-            />
-            <p>Demo commission · 10% on completed bookings</p>
-            <Price
-              label="Commission"
-              n={sales.reduce(
-                (n: number, o: Rec) =>
-                  n + Math.round(o.plan.spend.Experiences * 0.1),
-                0,
-              )}
-            />
-          </div>
+          <Orders ctx={ctx} vendor={key} orders={orders} />
         )}
       </div>
     </section>

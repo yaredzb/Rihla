@@ -152,3 +152,163 @@
   max-width: 640px;
   font-size: 16px;
 }
+
+/* First screen: two clear actions, then the four steps. */
+.pitch-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+}
+.btn.ghost {
+  background: #06171f59;
+  border: 1px solid #f3f3efbf;
+}
+.strip {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: start;
+  gap: 24px;
+  min-height: 0;
+}
+.strip li {
+  display: flex;
+  gap: 14px;
+}
+.strip-num {
+  font: 400 34px/1 var(--serif);
+  color: var(--ice);
+}
+.strip p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+.intro-steps .link {
+  margin-top: 16px;
+}
+@media (max-width: 1050px) {
+  .pitch-cta + .place {
+    max-width: 55%;
+  }
+}
+@media (max-width: 760px) {
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: 8px;
+    padding: 18px var(--pad);
+    min-height: 0;
+  }
+  .strip li {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .strip-num {
+    font-size: 28px;
+  }
+  .strip p {
+    display: none;
+  }
+  .pitch-cta {
+    margin-bottom: 16px;
+  }
+  .pitch-cta .btn {
+    flex: 1;
+    min-height: 48px;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+}
+
+/* Short laptop screens: keep the headline clear of the menu. */
+@media (min-width: 761px) and (max-height: 860px) {
+  .hero {
+    height: max(510px, 69svh);
+  }
+  .caption.pitch h1 {
+    font-size: clamp(36px, 3.7vw, 50px);
+    margin: 10px 0 12px;
+  }
+  .caption.pitch p {
+    max-width: 760px;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .pitch-cta {
+    margin-bottom: 12px;
+  }
+}
+
+/* Walkthrough video */
+.walk {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2.3fr);
+  gap: 5vw;
+  align-items: center;
+  padding-bottom: 0;
+}
+.walk h2 {
+  font-size: clamp(32px, 3vw, 48px);
+  margin: 0 0 14px;
+}
+.walk-head .actions {
+  margin-top: 24px;
+}
+.walk-frame {
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  background: #123743;
+}
+.walk-frame > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.walk-frame img,
+.walk-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top;
+}
+.walk-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 28px;
+  background: var(--wine);
+  color: var(--paper);
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.walk-frame > button:hover .walk-play {
+  background: #933c37;
+}
+@media (max-width: 1050px) {
+  .walk {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .walk-frame {
+    aspect-ratio: 780 / 1590;
+    width: min(100%, 360px);
+    margin: auto;
+  }
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Rec, Price } from "./shared";
-export function Checkout({ hold, act, setHold, go, db }: any) {
+export function Checkout({ hold, act, setHold, go, db, confirmed }: any) {
   const [now, tick] = useState(Date.now()),
     [pending, set] = useState(false);
   useEffect(() => {
@@ -17,7 +17,9 @@ export function Checkout({ hold, act, setHold, go, db }: any) {
     set(true);
     await act("finish", { id: hold.id, confirm }, () => {
       setHold(null);
-      if (confirm) go(hold.trip.delivery ? "Supply" : "Profile");
+      if (!confirm) return;
+      if (hold.trip.delivery) go("Supply/deliveries");
+      else confirmed(hold.id);
     });
     set(false);
   }

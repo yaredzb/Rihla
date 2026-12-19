@@ -464,3 +464,20 @@ class Trip(BaseModel):
 # Licensed photographs for places added after the illustration sheet.
 for _k in ("forts", "festival", "island", "harbour"):
     places[_k]["pic"] = _k
+
+# What the embedded Google map looks up. Invented demo visits have no real
+# address, so they show the surrounding area and say so.
+for _k, _v in dict(
+    coast=("Al Mirfa, Abu Dhabi", True),
+    dunes=("Tal Moreeb, Liwa, Abu Dhabi", True),
+    fort=("Liwa, Abu Dhabi", False),
+    farm=("Liwa Oasis, Abu Dhabi", False),
+    sea=("Al Ruwais, Abu Dhabi", True),
+    table=("Madinat Zayed, Abu Dhabi", False),
+    night=("Tal Moreeb, Liwa, Abu Dhabi", False),
+    forts=("Liwa, Abu Dhabi", False),
+    festival=("Madinat Zayed, Abu Dhabi", False),
+    island=("Sir Bani Yas Island, Abu Dhabi", True),
+    harbour=("Al Mirfa, Abu Dhabi", False),
+).items():
+    places[_k]["map"] = dict(query=_v[0], exact=_v[1])

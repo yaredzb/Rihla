@@ -2,13 +2,11 @@ import { useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Compass,
   MapTrifold,
-  Paperclip,
   Bookmark,
 } from "@phosphor-icons/react";
-import { Picture, list, money, Rec, sample } from "./shared";
-import HowItWorks from "./intro";
+import { Picture, list, money, Rec } from "./shared";
+import WhoItServes, { StepStrip, Walkthrough } from "./intro";
 import Atlas from "./atlas";
 import {
   Glance,
@@ -19,7 +17,7 @@ import {
   PlaceSheet,
 } from "./region";
 export function Explore(ctx: any) {
-  const { db, go, t, patch, saved, save, notify } = ctx;
+  const { db, go, t, patch, saved, save, notify, startExample } = ctx;
   const [slide, show] = useState(0),
     [kind, filter] = useState("All"),
     [map, toggle] = useState(false),
@@ -41,7 +39,7 @@ export function Explore(ctx: any) {
     patch({
       stops: has ? t.stops.filter((k: string) => k !== id) : [...t.stops, id],
     });
-    notify(has ? "Stop removed" : "Added to your journey");
+    notify(has ? "Stop removed" : "Added to your trip");
   }
   return (
     <>
@@ -59,6 +57,14 @@ export function Explore(ctx: any) {
             you need. It plans your route and sources your supplies from local
             farms and family businesses, within your budget.
           </p>
+          <div className="pitch-cta">
+            <button className="btn ice" onClick={() => go("Journey")}>
+              Plan my trip <ArrowRight />
+            </button>
+            <button className="btn ghost" onClick={startExample}>
+              See an example
+            </button>
+          </div>
           <button className="place" onClick={() => open(p)}>
             <span>0{slide + 1}</span> {p.name} · {p.subtitle}
           </button>
@@ -88,34 +94,9 @@ export function Explore(ctx: any) {
           </button>
         </div>
       </section>
-      <div className="actionbar">
-        <button className="btn ice" onClick={() => go("Journey")}>
-          <Compass />
-          Plan my journey
-        </button>
-        <button onClick={() => go("Journey", true)}>
-          <Paperclip />
-          Upload a list
-        </button>
-        <button
-          className="desktop"
-          onClick={() => {
-            toggle(true);
-            document.getElementById("discover")?.scrollIntoView();
-          }}
-        >
-          <MapTrifold />
-          View regional map
-        </button>
-      </div>
-      <HowItWorks
-        demo={() => {
-          patch(sample());
-          go("Journey");
-          notify("Sample trip loaded: a family of five visiting Liwa");
-        }}
-        go={go}
-      />
+      <StepStrip />
+      <Walkthrough go={go} startExample={startExample} />
+      <WhoItServes go={go} startExample={startExample} />
       <Glance />
       <Landscapes db={db} pick={pickArea} />
       <Season db={db} open={open} go={go} />
