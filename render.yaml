@@ -1,5 +1,8 @@
 # Render Blueprint: one Docker web service.
 # On first deploy Render asks for GEMINI_API_KEY; enter it there, never in git.
+# With the key set, the AI agent, trip extraction and plan explanations all use
+# Gemini. Sample visitor/business accounts are created on start; set
+# RIHLA_SAMPLE_ACCOUNTS=0 to turn them off.
 services:
   - type: web
     name: rihla

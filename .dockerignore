@@ -15,3 +15,8 @@ tests
 scripts
 *.zip
 *.md
+frontend/node_modules
+frontend/.next
+frontend/.env*
+frontend/scripts
+frontend/public/maplibre-gl-worker.mjs
