@@ -1,0 +1,83 @@
+from fastapi.testclient import TestClient
+
+from api import agent, store
+from api.main import app
+
+
+def register(client, name, **details):
+    return client.post("/api/community/register", json=dict(
+        email=f"{name.lower()}@example.test", password="test-visitor-password", name=name, **details
+    ))
+
+
+def test_signed_in_visitors_can_review_and_only_participants_can_read_chat(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB", str(tmp_path / "community.sqlite"))
+    monkeypatch.setenv("RIHLA_BUSINESS_INVITE", "test-invitation")
+    visitor, stranger, host = (TestClient(app) for _ in range(3))
+    assert register(visitor, "Visitor").status_code == 200
+    assert register(stranger, "Stranger").status_code == 200
+    assert register(host, "Host", role="business", claim="palm", invite="wrong").status_code == 403
+    assert register(host, "Host", role="business", claim="palm", invite="test-invitation").status_code == 200
+
+    review = dict(target="place:farm", stars=5, comment="The grower explained how dates are harvested.")
+    assert visitor.post("/api/community/reviews", json=review).status_code == 200
+    assert visitor.post("/api/community/reviews", json={**review, "stars": 4}).status_code == 200
+    assert visitor.post("/api/community/reviews", json={**review, "target": "business:palm"}).status_code == 200
+    assert host.post("/api/community/reviews", json=review).status_code == 403
+    assert [x["stars"] for x in stranger.get("/api/community").json()["reviews"] if x["target"] == "place:farm"] == [4]
+
+    response = visitor.post("/api/community/messages", json=dict(business="palm", text="Can we visit?", stop="farm"))
+    assert response.status_code == 200
+    thread = response.json()["id"]
+    assert stranger.get("/api/community/inbox").json()["threads"] == []
+    assert stranger.post("/api/community/messages", json=dict(thread=thread, text="Private")).status_code == 404
+    assert host.post("/api/community/messages", json=dict(thread=thread, text="Yes, contact us for a time.")).status_code == 200
+    assert len(visitor.get("/api/community/inbox").json()["threads"][0]["messages"]) == 2
+    assert "community" not in stranger.get("/api/state").json()
+    assert "email" not in visitor.get("/api/community").json()["account"]
+
+
+def test_agent_executes_planner_tool_and_returns_reviewable_proposal(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB", str(tmp_path / "agent.sqlite"))
+    def model(_, messages, tools):
+        assert any(tool["function"]["name"] == "preview_trip" for tool in tools)
+        return dict(role="assistant", content="", tool_calls=[
+            {"function": {"name": "preview_trip", "arguments": {"add_stops": ["farm", "fort"], "travellers": 5, "budget_aed": 800}}}
+        ])
+    monkeypatch.setattr(agent, "request_model", model)
+    client = TestClient(app)
+    response = client.post("/api/assistant", json=dict(trip={}, messages=[dict(role="user", content="Plan Liwa for five")]))
+    assert response.status_code == 200
+    value = response.json()
+    assert value["proposal"]["stops"] == ["farm", "fort"]
+    assert value["tools"] == [{"name": "preview_trip", "ok": True}]
+    assert client.get("/api/state").json()["orders"] == []
+
+
+def test_open_business_signup_inventory_and_customer_bookings(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB", str(tmp_path / "bookings.sqlite"))
+    monkeypatch.delenv("RIHLA_BUSINESS_INVITE", raising=False)
+    visitor, shop, other = (TestClient(app) for _ in range(3))
+    assert register(shop, "Owner", role="business", business_name="Liwa Honey House", kind="Farm",
+                    phone="+971 50 123 4567", lat=23.12, lng=53.77).status_code == 200
+    me = shop.get("/api/community").json()
+    listing = next(b for b in me["businesses"] if b["id"] == me["account"]["business"])
+    assert listing["name"] == "Liwa Honey House" and listing["phone"] == "+971 50 123 4567"
+    assert register(other, "Nobody", role="business", business_name="X").status_code == 422
+    assert shop.post("/api/community/inventory", json=dict(item="dates", price=2500, stock=20)).status_code == 200
+    assert visitor.post("/api/community/inventory", json=dict(item="dates", price=1, stock=1)).status_code == 401
+
+    assert register(visitor, "Guest").status_code == 200
+    trip = dict(stops=["farm"], lines=[dict(item="dates", qty=2, vendor=listing["id"])])
+    plan = visitor.post("/api/plan", json=trip).json()
+    assert plan["items"][0]["vendor"] == listing["id"]
+    hold = visitor.post("/api/hold", json=dict(trip=trip, accepted=plan)).json()
+    assert visitor.post("/api/finish", json=dict(id=hold["id"], confirm=True)).status_code == 200
+    booked = visitor.get("/api/community/bookings").json()
+    assert [b["id"] for b in booked] == [hold["id"]] and booked[0]["customer"] == "Guest"
+    assert other.get("/api/community/bookings").status_code == 401
+
+    work = shop.get("/api/community/workspace").json()
+    assert work["orders"][0]["customer"] == "Guest" and work["customers"][0]["orders"] == 1
+    assert shop.post("/api/community/orders/advance", json=dict(id=hold["id"])).json()["status"] == "Preparing"
+    assert visitor.post("/api/community/bookings/cancel", json=dict(id=hold["id"])).status_code == 409

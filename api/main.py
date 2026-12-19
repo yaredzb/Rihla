@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import intelligence, store, supply
+from . import agent, community, intelligence, store, supply
 from .catalog import DATA, Trip, categories, events, places, products, roads, towns
 from .solver import plan
 
@@ -53,9 +53,12 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(community.router)
+app.include_router(agent.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -86,7 +89,7 @@ def state():
             online=bool(intelligence.provider()),
             ai=intelligence.provider(),
             today=supply.today().isoformat(),
-            **{k: v for k, v in s.items() if k != "holds"},
+            **{k: v for k, v in s.items() if k not in ("holds", "community")},
         )
 
 
@@ -124,9 +127,14 @@ def reason(trip: Trip):
 
 
 @app.post("/api/hold")
-def hold(trip: Trip, accepted: dict):
+def hold(trip: Trip, accepted: dict, request: Request):
     with store.transaction() as s:
-        return store.reserve(s, trip, accepted)
+        h = store.reserve(s, trip, accepted)
+        # Link the booking to the signed-in visitor so they can follow it.
+        account = community.person(s, request, False)
+        if account:
+            h.update(account=account["id"], customer=account["name"])
+        return h
 
 
 @app.post("/api/finish")
