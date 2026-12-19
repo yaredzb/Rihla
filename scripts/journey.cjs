@@ -56,12 +56,45 @@ const service = spawn(
     await text("Plan my trip").waitFor();
     await page.setViewportSize({ width: 1440, height: 960 });
     await shot("desktop");
+    // On every slide the headline stays clear of the menu.
+    for (let i = 0; i < 5; i++) {
+      assert(
+        await page.evaluate(
+          () =>
+            document.querySelector(".caption.pitch").getBoundingClientRect()
+              .top >=
+            document.querySelector("header").getBoundingClientRect().bottom,
+        ),
+        "headline overlaps the menu on slide " + (i + 1),
+      );
+      await page.getByLabel("Next destination").click();
+    }
     // The walkthrough starts by itself once it scrolls into view.
     assert.equal(await page.locator("video").count(), 0);
     await page.locator(".walk-frame").scrollIntoViewIfNeeded();
     await page.waitForFunction(
       () => document.querySelector("video")?.currentTime > 0.5,
     );
+    // Explore stays short, with everything one click away.
+    const places = page.locator("#discover article");
+    assert.equal(await places.count(), 11);
+    // The row moves by itself, and the arrow moves it on request.
+    const row = page.locator(".reel-row");
+    await page.mouse.move(5, 5);
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForFunction(
+      () => document.querySelector(".reel-row").scrollLeft > 100,
+    );
+    const before = await row.evaluate((e) => e.scrollLeft);
+    await page.getByLabel("Next places").click();
+    await page.waitForFunction(
+      (x) => document.querySelector(".reel-row").scrollLeft > x + 100,
+      before,
+    );
+    await page.locator("#discover .tabs").getByText("Oasis").click();
+    assert((await places.count()) < 11);
+    await text("See the whole year").click();
+    await text("Al Dhafra Watersports Festival").waitFor();
     await page.evaluate(() => window.scrollTo(0, 0));
     await text("Profile").click();
     await shot("profile-desktop");

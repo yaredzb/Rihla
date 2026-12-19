@@ -162,9 +162,6 @@ article small {
   .hero.dark .photo {
     background-size: 400% max(300%, 300vw);
   }
-  .hero.dark .caption h1 {
-    font-size: 6vw;
-  }
 }
 @media (max-width: 1050px) {
   .grid {
@@ -197,9 +194,6 @@ article small {
   .caption h1 {
     font-size: clamp(50px, 15vw, 88px);
     margin: 13px 0 6px;
-  }
-  .hero.dark h1 {
-    font-size: 11vw;
   }
   .caption small {
     font-size: 11px;
@@ -271,6 +265,6 @@ article small {
 }
 @media (max-width: 760px) {
   .hero.dark .photo {
-    width: max(100%, calc(100svh - 195px));
+    width: max(100%, calc(100svh - 195px), 500px);
   }
 }

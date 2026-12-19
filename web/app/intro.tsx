@@ -1,12 +1,6 @@
-// First-visit explainer: the step strip under the hero, then who RIHLA serves.
+// First-visit explainer: the step strip under the hero, then the walkthrough.
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Compass,
-  Play,
-  Storefront,
-  Truck,
-} from "@phosphor-icons/react";
+import { ArrowRight, Play } from "@phosphor-icons/react";
 import { flow } from "./flow";
 
 export function StepStrip() {
@@ -62,8 +56,9 @@ export function Walkthrough({ go, startExample }: any) {
       <div className="walk-head">
         <h2 id="walk-title">See how RIHLA works</h2>
         <p>
-          Follow a family of five from a typed wish list to a collected order.
-          Captions explain each step, so you don’t need sound.
+          RIHLA makes buying local the convenient choice. Follow a family of
+          five from a wish list to a collected order, with a caption for each
+          step.
         </p>
         <div className="actions">
           <button className="btn" onClick={() => go("Journey")}>
@@ -109,60 +104,6 @@ export function Walkthrough({ go, startExample }: any) {
           </button>
         )}
       </div>
-    </section>
-  );
-}
-
-export default function WhoItServes({ go, startExample }: any) {
-  const roles = [
-    [
-      Compass,
-      "Visitors",
-      "Get a route, a shopping list and a pickup point that fit your budget, with the local option priced next to the cheapest one.",
-      "See an example trip",
-      startExample,
-    ],
-    [
-      Storefront,
-      "Local businesses",
-      "Farms, kitchens and craft families reach travellers already heading their way, and see what visitors couldn’t find.",
-      "Open the business portal",
-      () => go("Business"),
-    ],
-    [
-      Truck,
-      "Hotels and camps",
-      "Set up repeat deliveries from local suppliers and approve each quote before it’s ordered.",
-      "Open the supply desk",
-      () => go("Supply"),
-    ],
-  ] as const;
-  return (
-    <section className="intro wrap" aria-labelledby="intro-title">
-      <div className="intro-head">
-        <small>Why RIHLA</small>
-        <h2 id="intro-title">
-          A trip planner where every purchase can support a local business.
-        </h2>
-        <p>
-          Al Dhafra is Abu Dhabi’s largest and least populated region. Its
-          farms, kitchens and craft families are easy to miss when everything
-          comes from one supermarket. RIHLA makes local the convenient choice,
-          and shows you what each choice costs.
-        </p>
-      </div>
-      <ul className="intro-steps">
-        {roles.map(([Icon, title, text, label, act]) => (
-          <li key={title}>
-            <Icon size={30} />
-            <h3>{title}</h3>
-            <p>{text}</p>
-            <button className="link" onClick={act}>
-              {label} <ArrowRight />
-            </button>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
