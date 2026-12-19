@@ -1,22 +1,86 @@
 # RIHLA
 
-Plan a visit to Al Dhafra, compare pickup options, confirm one demo order across suppliers and repeat the process for commercial purchasing. See the [development handoff](HANDOFF.md) for current status and [implementation plan](implementation.md) for design decisions.
+RIHLA plans a day out in Al Dhafra, in the west of Abu Dhabi. Pick a place, or describe your day to the AI agent. RIHLA builds the route, suggests what to bring from the family businesses along the way, and books the pickups. Local businesses get a workspace to take those orders, keep stock and reach visitors.
 
-## Open the app on this computer
+The current app is in [`frontend/`](frontend/) (Next.js, shadcn/ui, MapLibre) and talks to the FastAPI service in [`api/`](api/). See [frontend/README.md](frontend/README.md) for the screens and structure. The earlier prototype in `web/` is described further down.
+
+## Run it locally
+
+Tested on Windows with Python 3.14 and Node 24. From the project root:
+
+```powershell
+.\scripts\setup.ps1
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8011
+```
+
+Then, in a second window:
+
+```powershell
+cd frontend
+npm install
+npm run dev -- --port 3100
+```
+
+Open http://localhost:3100. The web app sends every `/api/*` request to the API (`RIHLA_API`, default `http://127.0.0.1:8011`), so sign-in cookies stay on one site.
+
+### Sample accounts
+
+The API creates two demo accounts when it starts, and the sign-in page has a button for each, so you can try both sides without signing up:
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Visitor | `visitor@rihla.example` | `rihla-visitor` |
+| Business (owner of Liwa Beekeepers) | `business@rihla.example` | `rihla-business` |
+
+Set `RIHLA_SAMPLE_ACCOUNTS=0` to leave them out.
+
+### The AI agent
+
+"Ask RIHLA" is an agent with three tools: find places and local businesses, price a trip with the real route planner, and draft a calendar reminder. It proposes a plan, and nothing changes in the visitor's trip until they apply it.
+
+- **Gemini:** used when `GEMINI_API_KEY` is set, in the server environment (as on Render) or in a git-ignored `.env` at the project root. `RIHLA_GEMINI_MODEL` picks the model (default `gemini-2.5-flash`).
+- **Ollama:** used when there is no key, with `RIHLA_LOCAL_MODEL` (default `granite4:3b`) on port 11435.
+- `RIHLA_AGENT_PROVIDER=gemini` or `ollama` forces one.
+
+The same key also powers request reading, shopping-list photos and plan explanations (see "Optional hosted AI" below).
+
+### Walkthrough film
+
+The "How RIHLA works" video on the home page is a screen recording of the real app, with captions, chapters and a closing card. After changing the UI, re-record it with `node scripts/record-walkthrough.mjs` in `frontend/`. Details are in [frontend/README.md](frontend/README.md).
+
+### Checks
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+cd frontend
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+## Deploy to Render
+
+[`render.yaml`](render.yaml) describes one Docker web service. The [`Dockerfile`](Dockerfile) builds `frontend/` as a standalone Next.js server and runs it next to the API in the same container. On first deploy Render asks for `GEMINI_API_KEY`; enter it in Render, never in git. The database lives in `/tmp`, so orders and new accounts reset when the service restarts; the sample accounts are created again on every start.
+
+## Previous prototype (`web/`)
+
+Plan a visit to Al Dhafra, compare pickup options, confirm one demo order across suppliers and repeat the process for commercial purchasing. See the [development handoff](HANDOFF.md) for its status and [implementation plan](implementation.md) for design decisions. The sections below describe that prototype.
+
+### Open the prototype on this computer
 
 Double-click **Start RIHLA.cmd**. The launcher opens [RIHLA](http://127.0.0.1:8010) in your browser. Keep the server window open. Press Ctrl+C in that window to stop it. If a server is already running, the launcher just opens the app.
 
 Everything here is a local hackathon simulation. Use fictional information only. Portal switching has no authentication. Keep the server on loopback. No purchases, bookings, messages or payments leave the demo.
 
-## Three-minute walkthrough
+### Three-minute walkthrough
 
-1. On **Explore**, change destinations and try the regional map. Select **Plan my journey**, then **Load sample trip** for a family of five visiting Liwa. To test input separately, upload [family-list.txt](data/family-list.txt), inspect the pack sizes and tick the suggested lines you accept. Loading the sample replaces the current draft.
-2. Switch from **Best value** to **Community first**. Inspect the supplier split, total and local spending. Try one hub versus farm collection. Remove the farm to see its pickup disappear. Open the conventional comparison. Lower the budget to AED 100 to see alternatives, then restore it.
+1. On **Explore**, select **Compare a sample trip** to see the Liwa example without editing your own draft. Use **Browse destinations** to reach the regional map. To edit the sample or try checkout, open your journey, expand **Describe your trip or upload a list**, and select **Load sample trip**. Select **Compare my plans** once the stops and shopping list are ready. To test input separately, upload [family-list.txt](data/family-list.txt), inspect the pack sizes and tick the suggested lines you accept. Loading the sample replaces the current draft.
+2. Switch from **Best value** to **Community first**. Inspect the supplier split, total and local spending. Try one hub versus farm collection. Remove the farm to see its pickup disappear. Open the conventional comparison. Go back to the trip, lower the budget to AED 100, and compare again to see alternatives. Restore the budget before checkout.
 3. Choose **Continue to checkout**. This rechecks current stock, terms and capacity. Confirm within ten minutes. Check **Profile** for the order and use the footer or portal menu to open **Business**. Choose a supplier with an open order. Mark it preparing, ready and completed. Repeat for the other suppliers and complete the visit under Experience hosts. Return to Profile for completed impact.
 4. In **Supply**, add dates, set a limit and choose today's date in Dubai. Schedule a weekly list and approve the first quote. Try another schedule with automatic approval enabled and an AED 1 limit to see a blocked cycle. The server checks due dates every minute while running. Future dates do not reserve stock.
 5. To demonstrate a shortage, change available inventory in Business. In Journey, pin that supplier for the affected product. Increase the quantity above availability, then report unmet demand. Inspect Business insights.
 
-## New installation or rebuild
+### New installation or rebuild
 
 Tested on Windows with Python 3.14, Node 24, npm 11 and Edge. First installation needs internet. Run these commands from the project root in PowerShell.
 
@@ -27,13 +91,13 @@ Tested on Windows with Python 3.14, Node 24, npm 11 and Edge. First installation
 
 The setup script creates a project virtual environment, installs requirements, runs npm ci and builds the Next.js static export. For frontend changes run `npm run build` and restart the server. For development run `npm run dev` and, separately, `.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload --port 8000`. Use the default Next port 3000.
 
-### Optional hosted AI
+#### Optional hosted AI
 
 Put `GEMINI_API_KEY=...` in a `.env` file at the project root (it is git-ignored and read when the server starts), or set it in the server environment. RIHLA then uses Google Gemini for reading requests, shopping-list photos and the "Why this plan?" explanation. RIHLA_GEMINI_MODEL defaults to gemini-2.5-flash, with gemini-3.1-flash-lite as a fallback when Google reports the main model busy. OPENAI_API_KEY still works when no Gemini key is set (RIHLA_MODEL defaults to gpt-4.1-mini). Without either key the app runs in local mode with text parsing only. Do not place a key in browser code, the launcher or source control. Hosted requests may incur charges. The service sends submitted text and images to the configured provider (Google or OpenAI). The explanation button sends computed plan data. Remove personal details from receipts.
 
 Without a key, local matching, manual editing, the sample, TXT/CSV lists, optimization, comparison, checkout and portals work offline. The simple parser is intentionally limited. Verify quantities, unit conversions, exclusions, dates and budgets manually. Photos require hosted vision. JPEG, PNG and WebP files must be under 4.8 MB. No gallery uploads are persisted by the server. The demo keeps drafts in browser storage and orders in SQLite.
 
-## Checks
+### Prototype checks
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
