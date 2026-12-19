@@ -1,0 +1,96 @@
+{
+  "duration": 113.91,
+  "chapters": [
+    {
+      "id": "plan",
+      "start": 0,
+      "end": 28.93
+    },
+    {
+      "id": "trip",
+      "start": 28.93,
+      "end": 46.92
+    },
+    {
+      "id": "book",
+      "start": 46.92,
+      "end": 74.23
+    },
+    {
+      "id": "business",
+      "start": 74.23,
+      "end": 106.17
+    },
+    {
+      "id": "end",
+      "start": 106.17,
+      "end": 113.91
+    }
+  ],
+  "captions": [
+    {
+      "at": 0,
+      "text": "Start on Explore: ask the AI agent, or browse"
+    },
+    {
+      "at": 1.61,
+      "text": "Describe your day in your own words"
+    },
+    {
+      "at": 7.28,
+      "text": "The AI agent searches, prices the route and proposes a plan"
+    },
+    {
+      "at": 11.04,
+      "text": "Nothing changes until you apply it"
+    },
+    {
+      "at": 13.55,
+      "text": "Or explore every place on the map"
+    },
+    {
+      "at": 21.75,
+      "text": "Each place suggests what pairs well with it — often a family business"
+    },
+    {
+      "at": 28.93,
+      "text": "My trip: your places first, then what to bring"
+    },
+    {
+      "at": 34.03,
+      "text": "RIHLA suggests supplies for those places, from local suppliers on your route"
+    },
+    {
+      "at": 39.49,
+      "text": "Plan it: the route, timings, pickups and the full cost"
+    },
+    {
+      "at": 46.92,
+      "text": "Book it: sign in once, pay at pickup"
+    },
+    {
+      "at": 63.15,
+      "text": "Follow each supplier as they prepare your order"
+    },
+    {
+      "at": 66.49,
+      "text": "Rate the places and family businesses you visit"
+    },
+    {
+      "at": 74.23,
+      "text": "Run a family business? Put it on the map"
+    },
+    {
+      "at": 84.22,
+      "text": "Drop a pin where visitors can find you, and add a phone number"
+    },
+    {
+      "at": 94.81,
+      "text": "New orders arrive in the workspace — move them along as you prepare them"
+    },
+    {
+      "at": 100.44,
+      "text": "Keep stock and customers up to date in one place"
+    }
+  ]
+}

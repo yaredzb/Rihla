@@ -163,7 +163,9 @@ export default function RegisterBusinessPage() {
                 <Label>Which listing is yours?</Label>
                 <Select value={claim || null} onValueChange={(v) => setClaim(String(v ?? ""))}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choose a listing" />
+                    <SelectValue placeholder="Choose a listing">
+                      {(v: string | null) => unclaimed.find((b) => b.id === v)?.name ?? "Choose a listing"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {unclaimed.map((b) => (
@@ -267,11 +269,12 @@ export default function RegisterBusinessPage() {
             </Link>
           )}
           {step < 2 ? (
-            <Button type="button" size="lg" className="rounded-full px-6" onClick={next}>
+            // Separate keys: otherwise React reuses this button as the submit button mid-click and the form submits early.
+            <Button key="next" type="button" size="lg" className="rounded-full px-6" onClick={next}>
               Continue <ArrowRight />
             </Button>
           ) : (
-            <Button type="submit" size="lg" className="rounded-full px-6" disabled={busy}>
+            <Button key="submit" type="submit" size="lg" className="rounded-full px-6" disabled={busy}>
               {busy ? <Loader2 className="animate-spin" /> : <Store />} Create my workspace
             </Button>
           )}

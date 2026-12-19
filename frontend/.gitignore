@@ -42,3 +42,4 @@ next-env.d.ts
 
 # copied from maplibre-gl by the postinstall script
 /public/maplibre-gl-worker.mjs
+scripts/.debug-*

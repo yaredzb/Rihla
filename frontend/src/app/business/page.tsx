@@ -413,7 +413,9 @@ function Inventory({ work, reload }: { work: Workspace; reload: () => Promise<vo
             <div className="flex gap-2">
               <Select value={adding || null} onValueChange={(v) => setAdding(String(v ?? ""))}>
                 <SelectTrigger className="h-8 w-48">
-                  <SelectValue placeholder="Add a product" />
+                  <SelectValue placeholder="Add a product">
+                    {(v: string | null) => available.find(([k]) => k === v)?.[1].name ?? "Add a product"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {available.map(([k, p]) => (
@@ -610,7 +612,9 @@ function Partners({ shop, pairs, reload }: { shop: string; pairs: Pairing[]; rel
           <div className="mt-4 flex gap-2">
             <Select value={target || null} onValueChange={(v) => setTarget(String(v ?? ""))}>
               <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Choose a business" />
+                <SelectValue placeholder="Choose a business">
+                  {(v: string | null) => options.find((b) => b.id === v)?.name ?? "Choose a business"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {options.map((b) => (

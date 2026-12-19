@@ -24,13 +24,40 @@ Open http://localhost:3100. Booking requires a visitor account. The header bell 
 
 To point at another API without touching the code, set `RIHLA_API` in `frontend/.env.local` (e.g. `RIHLA_API=http://127.0.0.1:8012`). Every `/api/*` request is proxied to `RIHLA_API` (default `http://127.0.0.1:8011`, see `next.config.ts`), so session cookies stay first-party.
 
-For Ask RIHLA, run the WSL Ollama listener on port 11435 as described in `HANDOFF-NEXT.md`.
+### The AI agent (Ask RIHLA)
+
+The agent uses **Google Gemini** when `GEMINI_API_KEY` is set (in the server environment, as on Render, or in a git-ignored `.env` at the project root). Without a key it uses a local **Ollama** model (`RIHLA_LOCAL_MODEL`, default `granite4:3b`, on port 11435 as described in `HANDOFF-NEXT.md`). `RIHLA_AGENT_PROVIDER=gemini` or `ollama` forces one; `RIHLA_GEMINI_MODEL` picks the Gemini model. Either way the agent has the same three tools (find places and businesses, price a trip with the planner, draft a reminder) and nothing changes until the visitor applies the proposal.
+
+### Sample accounts
+
+The API creates two demo accounts when it starts, and the sign-in page has a button for each:
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Visitor | `visitor@rihla.example` | `rihla-visitor` |
+| Business (owner of Liwa Beekeepers) | `business@rihla.example` | `rihla-business` |
+
+Set `RIHLA_SAMPLE_ACCOUNTS=0` to leave them out.
+
+### The walkthrough film
+
+The "How RIHLA works" video on Explore is a recording of the real app, not a mock-up. After changing the UI, re-record it:
+
+```
+node scripts/record-walkthrough.mjs
+```
+
+It builds the app, starts a throwaway API and database, drives the whole flow in Chromium (agent, map, trip, sign-up, booking, tracking, rating, business claim and workspace), cuts out waiting time, and writes `public/film/walkthrough.mp4`, `public/film/poster.jpg` and `public/film/walkthrough.json` (chapters and captions). It needs Playwright's Chromium, ffmpeg and a model for the agent (Ollama, or Gemini with `GEMINI_API_KEY`). Add `--no-build` to reuse the last build and `--debug` to save a screenshot per step.
+
+### Deploying (Render)
+
+The root `Dockerfile` builds this app as a standalone Next server and runs it next to the API in one container; `render.yaml` asks for `GEMINI_API_KEY` on first deploy.
 
 ## Screens
 
 | Route | Purpose |
 | --- | --- |
-| `/` Explore | Photo hero with a working prompt, how it works, places by region, sample Liwa trip, seasonal events |
+| `/` Explore | Photo hero with the AI agent prompt, walkthrough film, AI agent examples, auto-rolling places carousel, family businesses, sample Liwa trip, year calendar |
 | `/discover` | Swipe deck ranked from your last stop, with live drag feedback, undo, ← → keys and trip summary with map. `?from=<business>` anchors it to a business |
 | `/trip` My trip | Step 1 Build (who, where, places, supplies, priority). Step 2 Route & cost (timeline, map, purchases, comparison, reserve) |
 | Ask RIHLA (floating button, every page) | Drawer conversation that keeps going between screens. Proposals stay out of your trip until you select Apply. Calendar reminders download as `.ics` |

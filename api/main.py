@@ -45,6 +45,7 @@ def warm():
 
 @asynccontextmanager
 async def lifespan(app):
+    community.seed_samples()
     worker = asyncio.create_task(background())
     warming = asyncio.create_task(asyncio.to_thread(warm))
     yield

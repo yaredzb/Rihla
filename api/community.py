@@ -191,6 +191,32 @@ def register(req: Registration, response: Response):
         return sign_in(c, a, response)
 
 
+# Demo accounts so anyone trying the pilot can see both sides without signing up.
+# Set RIHLA_SAMPLE_ACCOUNTS=0 to leave them out (for example on a real deployment).
+SAMPLES = (
+    dict(email="visitor@rihla.example", password="rihla-visitor", name="Sample visitor", role="visitor", business=None),
+    dict(email="business@rihla.example", password="rihla-business", name="Sample owner",
+         role="business", business="bees"),
+)
+
+
+def seed_samples():
+    if os.getenv("RIHLA_SAMPLE_ACCOUNTS", "1") == "0":
+        return
+    with store.transaction() as s:
+        c = data(s)
+        for sample in SAMPLES:
+            if any(a["email"] == sample["email"] for a in c["accounts"].values()):
+                continue
+            if sample["business"] and any(a["business"] == sample["business"] for a in c["accounts"].values()):
+                continue  # someone already claimed this listing
+            salt = secrets.token_hex(16)
+            key = secrets.token_hex(16)
+            c["accounts"][key] = dict(id=key, email=sample["email"], name=sample["name"], role=sample["role"],
+                                      business=sample["business"], salt=salt,
+                                      password=password(sample["password"], salt))
+
+
 @router.post("/login")
 def login(req: Credentials, response: Response):
     with store.transaction() as s:

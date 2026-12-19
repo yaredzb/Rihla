@@ -1,4 +1,8 @@
-"""Local Ollama chat with bounded calls into the RIHLA planner."""
+"""Visitor agent: a chat model with bounded calls into the RIHLA planner.
+
+Uses Google Gemini when GEMINI_API_KEY is set (as on Render), otherwise a local
+Ollama model. RIHLA_AGENT_PROVIDER=gemini|ollama forces one. Both see the same
+tools and the same rule: proposals wait for the visitor to apply them."""
 
 from datetime import datetime, timezone, timedelta
 import json
@@ -11,7 +15,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from . import community, store
+from . import community, gemini, store
 from .catalog import Trip, places, products, towns
 from .solver import plan
 
@@ -66,7 +70,78 @@ TOOLS = [
 ]
 
 
+def provider():
+    forced = os.getenv("RIHLA_AGENT_PROVIDER", "").casefold()
+    if forced in ("gemini", "ollama"):
+        return forced
+    return "gemini" if gemini.configured() else "ollama"
+
+
+def model_name():
+    if provider() == "gemini":
+        return gemini.models()[0]
+    return os.getenv("RIHLA_LOCAL_MODEL", "granite4:3b")
+
+
 def request_model(model, messages, tools):
+    """One model turn in Ollama's message shape: {content, tool_calls}."""
+    if provider() == "gemini":
+        return request_gemini(messages, tools)
+    return request_ollama(model, messages, tools)
+
+
+def inline(schema, defs=None):
+    """Gemini function declarations take plain JSON schema: resolve $ref and drop titles."""
+    defs = schema.get("$defs", {}) if defs is None else defs
+    if isinstance(schema, dict):
+        if "$ref" in schema:
+            return inline(defs[schema["$ref"].split("/")[-1]], defs)
+        return {k: inline(v, defs) for k, v in schema.items() if k not in ("$defs", "title")}
+    if isinstance(schema, list):
+        return [inline(v, defs) for v in schema]
+    return schema
+
+
+def gemini_contents(messages):
+    contents = []
+    for m in messages:
+        if m["role"] == "system":
+            continue
+        if m["role"] == "tool":
+            part = {"functionResponse": {"name": m["tool_name"], "response": {"result": json.loads(m["content"])}}}
+            if contents and contents[-1]["role"] == "user" and "functionResponse" in contents[-1]["parts"][0]:
+                contents[-1]["parts"].append(part)
+            else:
+                contents.append({"role": "user", "parts": [part]})
+        elif m["role"] == "assistant":
+            # Replay Gemini's own parts so its thought signatures survive between turns.
+            parts = m.get("gemini_parts") or [{"text": m.get("content") or " "}]
+            contents.append({"role": "model", "parts": parts})
+        else:
+            contents.append({"role": "user", "parts": [{"text": m["content"]}]})
+    return contents
+
+
+def request_gemini(messages, tools):
+    system = next((m["content"] for m in messages if m["role"] == "system"), "")
+    declarations = [dict(name=t["function"]["name"], description=t["function"]["description"],
+                         parametersJsonSchema=inline(t["function"]["parameters"])) for t in tools]
+    try:
+        parts = gemini.call(system, gemini_contents(messages), tools=[{"functionDeclarations": declarations}],
+                            config={"temperature": 0.1, "maxOutputTokens": 800}, timeout=60)
+    except HTTPError as exc:
+        if exc.code in (401, 403):
+            raise HTTPException(503, "The Gemini API key was refused. Check GEMINI_API_KEY.") from exc
+        raise HTTPException(502, "Gemini could not finish this request. Try again.") from exc
+    except (OSError, URLError, ValueError, KeyError, IndexError) as exc:
+        raise HTTPException(503, "The assistant cannot reach Gemini right now. Try again.") from exc
+    calls = [dict(function=dict(name=p["functionCall"]["name"], arguments=p["functionCall"].get("args", {})))
+             for p in parts if "functionCall" in p]
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    return dict(role="assistant", content=text, tool_calls=calls, gemini_parts=parts)
+
+
+def request_ollama(model, messages, tools):
     port = int(os.getenv("RIHLA_OLLAMA_PORT", "11435"))
     payload = dict(model=model, messages=messages, tools=tools, stream=False, think=False,
                    options=dict(temperature=0.1, num_ctx=4096, num_predict=500))
@@ -132,7 +207,7 @@ def find(s, trip, interest):
 def chat(req: Conversation):
     with store.transaction() as s:
         snapshot = s
-    model = os.getenv("RIHLA_LOCAL_MODEL", "granite4:3b")
+    model = model_name()
     latest = next((m.content.casefold() for m in reversed(req.messages) if m.role == "user"), "")
     named = [(latest.find(p["name"].casefold()), key) for key, p in places.items()]
     exact_stops = [key for position, key in sorted(named) if position >= 0]
@@ -141,7 +216,7 @@ def chat(req: Conversation):
                              for m in req.messages if m.role == "user")
     tools = [tool for tool in TOOLS if reminder_requested or tool["function"]["name"] != "draft_reminder"]
     available = {tool["function"]["name"] for tool in tools}
-    system = ("You are the RIHLA visitor assistant. This is a local Al Dhafra demo. "
+    system = ("You are the RIHLA visitor assistant for the Al Dhafra region of Abu Dhabi. "
               "Use preview_trip for a requested itinerary or basket change; use exact catalogue IDs. "
               "If the user names their exact stops, include only those stops. "
               "Use find_stops when the user asks you to suggest places or businesses. "
@@ -161,7 +236,7 @@ def chat(req: Conversation):
         calls = msg.get("tool_calls", [])
         if not calls:
             break
-        messages.append(msg)
+        messages.append({k: v for k, v in msg.items() if provider() == "gemini" or k != "gemini_parts"})
         for call in calls[:3]:
             function = call.get("function", {})
             name = function.get("name", "")

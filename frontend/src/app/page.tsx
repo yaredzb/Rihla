@@ -7,7 +7,7 @@ import { RegionCalendar } from "@/components/calendar/region-calendar";
 import { AgentShowcase } from "@/components/explore/agent-showcase";
 import { FamilyBusinesses } from "@/components/explore/family-businesses";
 import { PlacesSlideshow } from "@/components/explore/places-slideshow";
-import { AppFilm, type ChapterId, type FilmHandle } from "@/components/film/app-film";
+import { WalkthroughFilm, type ChapterId, type FilmHandle } from "@/components/film/walkthrough-film";
 import { ArrowDown, ArrowRight, Map, MapPinned, Sparkles, Store } from "lucide-react";
 import { AskComposer } from "@/components/ask-composer";
 import { LoadSampleButton } from "@/components/load-sample";
@@ -25,8 +25,8 @@ const steps: { n: string; title: string; body: string; chapters: ChapterId[]; hr
   {
     n: "01",
     title: "Ask, or pick a place",
-    body: "Tell RIHLA what you'd like to see, or browse forts, groves, dunes and the coast on the map.",
-    chapters: ["intro", "ask", "plan"],
+    body: "Ask the AI agent for a plan in your own words, or browse forts, groves, dunes and the coast on the map.",
+    chapters: ["plan"],
     href: "/discover",
     cta: "Open the map",
   },
@@ -34,23 +34,23 @@ const steps: { n: string; title: string; body: string; chapters: ChapterId[]; hr
     n: "02",
     title: "Build a real day around it",
     body: "Add what pairs well — kitchens, farms and makers. Then RIHLA suggests what to bring, or type what you want.",
-    chapters: ["discover", "supplies"],
+    chapters: ["trip"],
     href: "/trip",
     cta: "Start my trip",
   },
   {
     n: "03",
     title: "Book, follow and rate",
-    body: "Book in one step, follow each supplier as they prepare it, rate where you went, and catch what's on.",
-    chapters: ["book", "track", "whatson", "outro"],
+    body: "Sign in once, book, follow each supplier as they prepare your order, and rate where you went.",
+    chapters: ["book"],
     href: "/bookings",
     cta: "See my bookings",
   },
   {
     n: "04",
     title: "Run a local business?",
-    body: "Pin yourself on the map, manage stock and customers, and prepare orders.",
-    chapters: ["business"],
+    body: "Claim your listing or pin a new one on the map, then prepare orders and keep stock up to date.",
+    chapters: ["business", "end"],
     href: "/business/register",
     cta: "Register",
   },
@@ -61,7 +61,7 @@ export default function HomePage() {
   const { ask } = useAssistant();
   const { state } = useData();
   const film = useRef<FilmHandle>(null);
-  const [chapter, setChapter] = useState<ChapterId>("intro");
+  const [chapter, setChapter] = useState<ChapterId>("plan");
 
 
   return (
@@ -137,7 +137,7 @@ export default function HomePage() {
           <div>
             <p className="text-xs font-medium tracking-[0.25em] text-copper uppercase">How RIHLA works</p>
             <h2 className="mt-3 text-4xl sm:text-5xl">From one place to a whole day out</h2>
-            <p className="mt-3 text-muted-foreground">Watch it in under a minute. Select a step to jump to it.</p>
+            <p className="mt-3 text-muted-foreground">A recording of the real app, start to finish. Select a step to jump to it.</p>
             <ol className="mt-6 space-y-1">
               {steps.map((s) => {
                 const active = s.chapters.includes(chapter);
@@ -147,7 +147,7 @@ export default function HomePage() {
                     className={cn("rounded-2xl border transition-colors", active ? "border-garnet/20 bg-card shadow-sm" : "border-transparent hover:bg-card/60")}
                   >
                     <button
-                      onClick={() => film.current?.playFrom(s.chapters[s.n === "01" ? 1 : 0]!)}
+                      onClick={() => film.current?.playFrom(s.chapters[0]!)}
                       aria-expanded={active}
                       className="flex w-full items-baseline gap-4 px-4 py-3 text-left"
                     >
@@ -171,7 +171,7 @@ export default function HomePage() {
               })}
             </ol>
           </div>
-          <AppFilm ref={film} chapters={false} onChapterChange={setChapter} />
+          <WalkthroughFilm ref={film} onChapterChange={setChapter} />
         </div>
       </section>
 

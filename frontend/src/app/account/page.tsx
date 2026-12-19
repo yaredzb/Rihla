@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, LogOut, MessageSquare, Star } from "lucide-react";
+import { Loader2, LogOut, MessageSquare, Star, Store, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Stars } from "@/components/listing/reviews";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,11 @@ import { initials, timeAgo } from "@/lib/format";
 import { photos } from "@/lib/photos";
 import type { Account } from "@/lib/types";
 import { useData } from "@/providers/data-provider";
+
+const SAMPLES = [
+  { label: "Sample visitor", email: "visitor@rihla.example", password: "rihla-visitor", icon: UserRound },
+  { label: "Sample business", email: "business@rihla.example", password: "rihla-business", icon: Store },
+];
 
 const reasons: Record<string, string> = {
   review: "Sign in to write a review. Your trip draft stays saved.",
@@ -48,7 +53,10 @@ function AuthForms() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>, path: "login" | "register") {
     e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    await enter(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>, path);
+  }
+
+  async function enter(form: Record<string, string>, path: "login" | "register", sample = false) {
     setBusy(true);
     setError(null);
     try {
@@ -58,7 +66,7 @@ function AuthForms() {
       toast.success(path === "login" ? `Welcome back, ${a.name}` : `Welcome to RIHLA, ${a.name}`);
       router.push(next && next.startsWith("/") ? next : a.role === "business" ? "/business" : "/bookings");
     } catch (err) {
-      setError((err as Error).message);
+      setError(sample ? "Sample accounts are turned off on this server." : (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -148,6 +156,19 @@ function AuthForms() {
           </form>
         </TabsContent>
       </Tabs>
+
+      {/* Demo accounts, seeded by the API (see README). */}
+      <div className="mt-6 rounded-xl border border-dashed p-4">
+        <p className="text-sm font-medium">Just looking around?</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Sign in to a sample account to see each side of RIHLA.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {SAMPLES.map((s) => (
+            <Button key={s.email} variant="outline" disabled={busy} onClick={() => enter({ email: s.email, password: s.password }, "login", true)}>
+              <s.icon /> {s.label}
+            </Button>
+          ))}
+        </div>
+      </div>
       <p className="mt-6 text-center text-xs text-muted-foreground">
         Pilot demo: use fictional details. There is no password recovery yet.
       </p>

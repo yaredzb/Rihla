@@ -50,6 +50,31 @@ def image_part(url):
     return {"inlineData": {"mimeType": head[5:].split(";")[0], "data": data}}
 
 
+def call(system, contents, tools=None, config=None, timeout=35):
+    """One generateContent call with a full conversation; returns the reply's parts.
+
+    Falls back to the lighter model when the main one is busy."""
+    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents,
+            "generationConfig": config or {"temperature": 0}}
+    if tools:
+        body["tools"] = tools
+    data = json.dumps(body).encode()
+    error = None
+    for model in models():
+        request = urllib.request.Request(API.format(model), data=data, headers={
+            "x-goog-api-key": os.environ["GEMINI_API_KEY"], "content-type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as r:
+                reply = json.load(r)
+        except urllib.error.HTTPError as e:
+            error = e
+            if e.code in (429, 500, 503):
+                continue
+            raise
+        return reply["candidates"][0]["content"].get("parts", [])
+    raise error
+
+
 def generate(system, parts, schema=None, timeout=35):
     """Return the model's text (JSON text when a schema is given)."""
     config = {"temperature": 0}
