@@ -42,126 +42,21 @@
   opacity: 0.85;
 }
 
-/* At a glance */
-.glance {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 30px clamp(30px, 6vw, 110px);
-  align-items: end;
-  padding-top: clamp(56px, 7vw, 120px);
-  padding-bottom: 30px;
-}
-.glance small,
 .season small,
 .makers small,
-.journeys small,
-.landscapes small {
+.journeys small {
   color: var(--copper);
 }
-.glance h2 {
-  margin: 14px 0 18px;
-  max-width: 13em;
-}
-.glance > div p {
-  font-size: 18px;
-  margin: 0;
-}
-.glance dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
-  border-top: 1px solid var(--line);
-}
-.glance dl div {
-  padding: 22px 18px 20px 0;
-  border-bottom: 1px solid var(--line);
-}
-.glance dt {
-  font: 400 clamp(38px, 3.6vw, 62px) / 1 var(--serif);
-  letter-spacing: -0.05em;
-  color: var(--wine);
-}
-.glance dd {
-  margin: 8px 0 0;
-  font-size: 14px;
-  max-width: 22ch;
-}
-.glance .hint {
-  grid-column: 1 / -1;
-  margin: 0;
-}
 
-/* Four landscapes */
-.landscapes {
-  padding-top: 40px;
-  padding-bottom: 40px;
-}
-.landscapes .row,
 .season .row,
 .makers .row,
 .journeys .row {
   align-items: end;
   padding-bottom: 26px;
 }
-.landscapes .row .ar,
+
 .season .row .ar {
   font-size: clamp(26px, 2.6vw, 42px);
-}
-.chapters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-}
-.chapter {
-  position: relative;
-  display: block;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  color: var(--paper);
-  text-align: left;
-  background: var(--ink);
-}
-.chapter .photo {
-  position: absolute;
-  inset: 0;
-  transition: transform 0.8s ease;
-}
-.chapter:hover .photo,
-.chapter:focus-visible .photo {
-  transform: scale(1.04);
-}
-.chapter:after {
-  content: "";
-  position: absolute;
-  inset: 35% 0 0;
-  background: linear-gradient(transparent, #0b2129d9);
-}
-.chapter-text {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 22px;
-  z-index: 1;
-  display: grid;
-  gap: 4px;
-}
-.chapter-text small {
-  color: var(--ice);
-  font-size: 11px;
-}
-.chapter-text b {
-  font: 400 clamp(32px, 2.7vw, 46px) / 1 var(--serif);
-  letter-spacing: -0.04em;
-}
-.chapter-text .ar {
-  color: var(--ice);
-  justify-self: start;
-  font-size: 20px;
-}
-.chapter-line {
-  font-size: 14px;
-  line-height: 1.45;
-  opacity: 0.92;
-  max-width: 30ch;
 }
 
 /* Season calendar */
@@ -205,6 +100,7 @@
   width: 100%;
   display: grid;
   justify-items: start;
+  justify-content: start;
   gap: 2px;
   padding: 18px 18px 18px 0;
   text-align: left;
@@ -270,13 +166,6 @@
 .season-foot .link {
   gap: 8px;
 }
-.area-chip {
-  display: flex;
-  gap: 18px;
-  align-items: baseline;
-  margin: 0 0 4px;
-  font-weight: 500;
-}
 
 /* Ready-made journeys */
 .journeys {
@@ -304,37 +193,6 @@
 .journey-visual > .photo {
   position: absolute;
   inset: 0;
-}
-.minimap {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  width: 33%;
-  max-width: 150px;
-  border: 2px solid var(--paper);
-  box-shadow: 0 6px 18px #06171f55;
-}
-.minimap .sea {
-  fill: var(--ink);
-}
-.minimap .land {
-  fill: #ebeae2;
-}
-.minimap polyline {
-  fill: none;
-  stroke: var(--wine);
-  stroke-width: 9;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.minimap circle {
-  fill: var(--paper);
-  stroke: var(--wine);
-  stroke-width: 5;
-}
-.minimap circle.end {
-  fill: var(--wine);
-  stroke: var(--paper);
 }
 .journey-grid h3 {
   margin: 8px 0 2px;
@@ -485,36 +343,11 @@
 }
 
 @media (max-width: 1050px) {
-  .chapters,
   .maker-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .journey-grid {
-    grid-template-columns: 1fr;
-  }
-  .glance {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 760px) {
-  .chapters {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    margin: 0 calc(-1 * var(--pad));
-    padding: 0 var(--pad);
-    gap: 12px;
-  }
-  .chapter {
-    flex: 0 0 72%;
-    scroll-snap-align: start;
-  }
-  .glance h2 {
-    font-size: 32px;
-  }
-  .glance > div p {
-    font-size: 16px;
-  }
   .cal-row {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -569,7 +402,10 @@
   padding: 2px 6px;
   background: #06171fa6;
   color: #f3f3efe6;
-  font: 500 10px/1.4 "DM Sans Variable", Arial, sans-serif;
+  font:
+    500 10px/1.4 "DM Sans Variable",
+    Arial,
+    sans-serif;
   letter-spacing: 0.02em;
   text-decoration: none;
   white-space: nowrap;
@@ -590,4 +426,152 @@
 }
 .credits a {
   color: inherit;
+}
+
+/* One-line season notice, places and portal links on Explore */
+.season-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px var(--pad);
+  background: var(--ink);
+  color: var(--paper);
+}
+.season-bar p {
+  flex: 1;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  margin: 0;
+}
+.season-bar p b {
+  margin-right: 6px;
+  color: var(--ice);
+}
+.season-bar + .season {
+  margin: 0;
+  border-top: 1px solid #f3f3ef26;
+}
+.area-line {
+  margin: 0 0 24px;
+}
+.portal-links {
+  display: flex;
+  max-width: none;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+  border-top: 1px solid var(--line);
+  margin: 36px 0 0;
+  padding-top: 22px;
+}
+.makers {
+  padding-top: 20px;
+}
+.journeys {
+  margin-top: clamp(40px, 5vw, 80px);
+}
+@media (max-width: 760px) {
+  .season-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .season-bar p {
+    flex: 0 0 calc(100% - 34px);
+    flex-direction: column;
+  }
+  .season-bar > .link {
+    margin-left: 32px;
+  }
+}
+
+/* Places row: moves by itself, or by swipe, scroll and arrows */
+.reel-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.reel-track {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  will-change: transform;
+}
+.reel-track > article {
+  flex: 0 0 calc((100% - 96px) / 4.35);
+  min-width: 0;
+}
+.reel {
+  position: relative;
+  container-type: inline-size;
+}
+/* Arrows sit on the row's two ends, level with the middle of the pictures. */
+.reel-prev,
+.reel-next {
+  position: absolute;
+  z-index: 2;
+  top: calc((100cqw - 96px) / 8.7 - 27px);
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 4px 16px #06171f33;
+}
+.reel-prev {
+  left: -27px;
+}
+.reel-next {
+  right: -27px;
+}
+.reel-prev:hover,
+.reel-next:hover {
+  background: var(--ice);
+}
+@media (max-width: 1050px) {
+  .journey-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--pad);
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+    gap: 12px;
+  }
+  .journey-grid article {
+    flex: 0 0 44%;
+    scroll-snap-align: start;
+  }
+  .reel-track > article {
+    flex-basis: calc((100% - 48px) / 2.6);
+  }
+  .reel-prev,
+  .reel-next {
+    top: calc((100cqw - 48px) / 5.2 - 27px);
+  }
+}
+@media (max-width: 760px) {
+  .journey-grid article {
+    flex-basis: 82%;
+  }
+  .reel-track {
+    gap: 14px;
+  }
+  .reel-row {
+    margin-right: calc(-1 * var(--pad));
+  }
+  .reel-track > article {
+    flex-basis: 62%;
+  }
+  .reel-prev,
+  .reel-next {
+    top: calc((100cqw + var(--pad)) * 0.31 - 23px);
+    width: 46px;
+    height: 46px;
+  }
+  .reel-prev {
+    left: calc(8px - var(--pad));
+  }
+  .reel-next {
+    right: calc(8px - var(--pad));
+  }
 }

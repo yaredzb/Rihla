@@ -3,7 +3,13 @@ import land from "./land.json";
 import legs from "./legs.json";
 const project = ([x, y]: number[]) => [(x - 52.38) * 260, (24.75 - y) * 284];
 const shapes = land.map((a) => a.map((pt) => project(pt).join(",")).join(" "));
-export default function Atlas({ db, nodes, onPick, discovery = false }: any) {
+export default function Atlas({
+  db,
+  nodes,
+  onPick,
+  discovery = false,
+  numbered = false,
+}: any) {
   const [focus, pick] = useState<number>();
   const stops: number[] = Array.from(new Set<number>(nodes));
   const points = stops.map((n: number) => project(db.coords[n]));
@@ -34,7 +40,17 @@ export default function Atlas({ db, nodes, onPick, discovery = false }: any) {
           />
         )}
         {stops.map((n: number, i: number) => {
-          const [x, y] = points[i];
+          // Liwa and its farms almost touch; move them apart to fit numbers.
+          const nudge =
+            numbered && stops.includes(3) && stops.includes(6)
+              ? n === 6
+                ? -14
+                : n === 3
+                  ? 8
+                  : 0
+              : 0;
+          const x = points[i][0] + nudge,
+            y = points[i][1];
           return (
             <g
               key={i}
@@ -55,11 +71,23 @@ export default function Atlas({ db, nodes, onPick, discovery = false }: any) {
               <circle
                 cx={x}
                 cy={y}
-                r={focus === n ? 14 : 10}
+                r={numbered ? 13 : focus === n ? 14 : 10}
                 fill={focus === n ? "#123743" : "#933c37"}
                 stroke="#f3f3ef"
                 strokeWidth="3"
               />
+              {numbered && (
+                <text
+                  x={x}
+                  y={y + 5}
+                  textAnchor="middle"
+                  fontSize="15"
+                  fontWeight="700"
+                  fill="#f3f3ef"
+                >
+                  {i + 1}
+                </text>
+              )}
               <text
                 x={x + (n === 6 || x > 450 ? -17 : 17)}
                 y={y + 6}

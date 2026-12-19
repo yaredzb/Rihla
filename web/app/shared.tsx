@@ -146,7 +146,7 @@ export function sample(): Trip {
     ...empty,
     days: 3,
     people: 5,
-    stops: ["farm", "fort"],
+    stops: ["farm", "fort", "forts", "dunes"],
     budget: 150000,
     lines: [
       { item: "dates", qty: 2 },

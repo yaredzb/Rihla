@@ -3,9 +3,10 @@ from itertools import product
 import pytest
 
 from api import store, supply
-from api.catalog import Line, Trip
+from api.catalog import Line, Trip, places
 from api.intelligence import matches, simple
 from api.routing import leg
+from api.schedule import DAY, LATEST, PREFERRED
 from api.solver import plan
 
 
@@ -155,3 +156,72 @@ def test_no_token_splits():
                 if i["item"] == x.item:
                     stock = next(v for v in vs if v["id"] == i["vendor"])["stock"][x.item]
                     assert i["qty"] >= min(stock, -(-x.qty // 4))
+
+
+def _schedule(**trip):
+    t = Trip(**trip)
+    p = plan(t, store.seed()["vendors"])
+    assert "error" not in p, p
+    return t, p, p["schedule"]
+
+
+def test_schedule_uses_the_days_and_keeps_every_stop():
+    """Every visit and pickup appears once, in route order, inside the day."""
+    trips = [
+        dict(days=3, people=5, stops=["farm", "fort"], lines=[dict(item="tent", qty=1)]),
+        dict(end=5, days=3, people=4, stops=["coast", "fort", "dunes", "night"],
+             lines=[dict(item="water", qty=4)]),
+        dict(end=2, days=2, people=3, stops=["festival", "table"]),
+        dict(end=3, days=1, people=2, stops=["farm"], lines=[dict(item="dates", qty=2)], split=True),
+        dict(end=4, days=5, people=2, stops=["island"]),
+        dict(end=3, days=2, people=2, lines=[dict(item="water", qty=1)]),
+        dict(origin=3, end=3, days=2, people=2, stops=["fort", "dunes"]),
+    ]
+    for trip in trips:
+        t, p, s = _schedule(**trip)
+        assert len(s["days"]) == t.days
+        stops = [x for d in s["days"] for x in d["stops"]]
+        assert sorted(x["place"] for x in stops if x["kind"] == "visit") == sorted(t.stops)
+        pickups = {x["town"] for x in stops if x["kind"] == "pickup"}
+        assert pickups == {i["pickup"] for i in p["items"]}
+        assert sum(x["drive"] for x in stops) == s["driving"]
+        assert s["days"][-1]["town"] == t.end
+        for d in s["days"]:
+            clock = None
+            for x in d["stops"]:
+                # Nothing overlaps, and any wait of 90 minutes is named.
+                wait = 0 if clock is None else x["at"] - x["drive"] - clock
+                assert 0 <= wait < 90
+                clock = x["at"] + x["minutes"]
+                late = x["kind"] == "arrive" or (
+                    x["kind"] == "visit" and PREFERRED[x["place"]][1] == LATEST
+                )
+                assert clock <= (LATEST if late else DAY)
+            assert clock > DAY - 90
+
+
+def test_free_time_offers_places_that_are_new_and_nearby():
+    t, _, s = _schedule(days=3, people=2, stops=["farm", "fort"], accessible=True)
+    offered = [i["place"] for d in s["days"] for x in d["stops"] for i in x.get("ideas", [])]
+    assert len(set(offered)) == len(offered)
+    assert not set(offered) & set(t.stops)
+    assert all(places[k]["accessible"] for k in offered)
+
+
+def test_visits_follow_the_time_of_day():
+    _, _, s = _schedule(end=5, days=3, people=4, stops=["coast", "fort", "dunes", "night"])
+    at = {x["place"]: x["at"] for d in s["days"] for x in d["stops"] if x["kind"] == "visit"}
+    assert at["fort"] <= 240 and at["dunes"] >= 420 and at["night"] > at["dunes"]
+
+
+def test_three_day_trip_is_not_one_day():
+    _, _, s = _schedule(days=3, people=5, stops=["farm", "fort"], lines=[dict(item="tent", qty=1)])
+    kinds = [[x["kind"] for x in d["stops"]] for d in s["days"]]
+    assert "pickup" in kinds[0] and "visit" not in kinds[0]
+    assert kinds[1].count("visit") == 1 and kinds[2].count("visit") == 1
+
+
+def test_sunset_visits_in_one_place_share_a_day():
+    _, _, s = _schedule(days=3, people=5, stops=["farm", "fort", "forts", "dunes", "night"])
+    together = [{x.get("place") for x in d["stops"]} for d in s["days"]]
+    assert any({"dunes", "night"} <= day for day in together)

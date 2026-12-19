@@ -1,41 +1,36 @@
 // Editorial sections for Explore: landscapes, season calendar, makers and
 // ready-made journeys. Copy is illustrative; event rows carry their own status.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarBlank,
   HouseLine,
+  MapPin,
   Plant,
   Storefront,
   X,
 } from "@phosphor-icons/react";
-import legs from "./legs.json";
-import land from "./land.json";
 import { Picture, Rec, empty, list, money } from "./shared";
 
 export const regions = [
   {
     id: "Coast",
     ar: "الساحل",
-    pic: -1,
     line: "Fishing towns, a quiet Gulf shore and islands of oryx and pearling stories.",
   },
   {
     id: "Oasis",
     ar: "الواحة",
-    pic: -2,
     line: "The Liwa crescent of palm groves, clay forts and family farms.",
   },
   {
     id: "Sands",
     ar: "الرمال",
-    pic: 0,
     line: "The edge of the Empty Quarter, where Tal Moreeb rises above the dunes.",
   },
   {
     id: "Heartland",
     ar: "القلب",
-    pic: 9,
     line: "Madinat Zayed, its souk and the winter festival of camels and crafts.",
   },
 ];
@@ -71,67 +66,35 @@ export function eventStatus(e: Rec, today: string) {
   return "Usually " + monthNames[next - 1];
 }
 
-export function Glance() {
-  const facts = [
-    ["2 h 12", "Modeled drive, Abu Dhabi to Liwa"],
-    ["7", "Main towns, from Ruwais to Liwa"],
-    ["≈ 9", "People per km², the emirate's most open region"],
-    ["Oct – Apr", "The cooler months for outdoor visits"],
-  ];
-  return (
-    <section className="glance wrap">
-      <div>
-        <small>Al Dhafra / الظفرة</small>
-        <h2>Abu Dhabi’s largest region, and its quietest corner.</h2>
-        <p>
-          Coast, oasis and the dunes of the Empty Quarter, held together by
-          farms, fishing harbours and family businesses. Plan a visit that
-          spends where people live.
-        </p>
-      </div>
-      <dl>
-        {facts.map(([n, label]) => (
-          <div key={label}>
-            <dt>{n}</dt>
-            <dd>{label}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="hint">
-        Drive time from OSRM road data. Population density from public regional
-        figures and approximate.
-      </p>
-    </section>
+// What is on now, else in season, else next: one line instead of a calendar.
+export function SeasonBar({ db, open, shown, toggle }: any) {
+  const events = (db.events || []).map((e: Rec) => ({
+    ...e,
+    status: eventStatus(e, db.today),
+  }));
+  const live = events.filter((e: Rec) =>
+    ["On now", "In season"].includes(e.status),
   );
-}
-
-export function Landscapes({ db, pick }: any) {
-  const all = list(db.places);
+  const m = +db.today.slice(5, 7);
+  const wait = (e: Rec) =>
+    Math.min(...e.months.map((x: number) => (x - m + 12) % 12));
+  const next = [...events].sort((a, b) => wait(a) - wait(b)).slice(0, 1);
   return (
-    <section className="landscapes wrap">
-      <div className="row">
-        <h2>Four landscapes</h2>
-        <span className="ar" lang="ar">
-          أربع طبيعات
-        </span>
-      </div>
-      <div className="chapters">
-        {regions.map((r) => (
-          <button key={r.id} onClick={() => pick(r.id)} className="chapter">
-            <Picture id={r.pic} label="" />
-            <span className="chapter-text">
-              <small>
-                {all.filter((x) => x.region === r.id).length} places
-              </small>
-              <b>{r.id}</b>
-              <span lang="ar" className="ar">
-                {r.ar}
-              </span>
-              <span className="chapter-line">{r.line}</span>
-            </span>
-          </button>
+    <section className="season-bar">
+      <CalendarBlank size={22} />
+      <p>
+        {(live.length ? live : next).map((e: Rec) => (
+          <span key={e.id}>
+            <b>{e.status}</b>{" "}
+            <button className="link" onClick={() => open(db.places[e.place])}>
+              {e.name}
+            </button>
+          </span>
         ))}
-      </div>
+      </p>
+      <button className="link" aria-expanded={shown} onClick={toggle}>
+        {shown ? "Hide the calendar" : "See the whole year"}
+      </button>
     </section>
   );
 }
@@ -275,6 +238,20 @@ export function Makers({ db, go }: any) {
       <p className="hint">
         Illustrative producer profiles. They describe no real business.
       </p>
+      <p className="portal-links">
+        <span>
+          Run a local business?{" "}
+          <button className="link" onClick={() => go("Business")}>
+            Open the business portal
+          </button>
+        </span>
+        <span>
+          Buying for a hotel or camp?{" "}
+          <button className="link" onClick={() => go("Supply")}>
+            Open the supply desk
+          </button>
+        </span>
+      </p>
     </section>
   );
 }
@@ -340,48 +317,7 @@ export const journeys = [
   },
 ];
 
-const project = ([x, y]: number[]) => [(x - 52.38) * 260, (24.75 - y) * 284];
-const shapes = (land as number[][][]).map((a) =>
-  a.map((pt) => project(pt).join(",")).join(" "),
-);
-
-// Small regional map: coastline, the modeled road route, start and end.
-function Route({ db, nodes }: { db: Rec; nodes: number[] }) {
-  const path = nodes
-    .slice(1)
-    .flatMap(
-      (n, i) =>
-        (legs as Record<string, number[][]>)[nodes[i] + "-" + n] || [
-          db.coords[nodes[i]],
-          db.coords[n],
-        ],
-    )
-    .map(project);
-  const stops = Array.from(new Set(nodes));
-  return (
-    <svg className="minimap" viewBox="20 20 585 470" aria-hidden="true">
-      <rect x="0" y="0" width="605" height="565" className="sea" />
-      {shapes.map((d, i) => (
-        <polygon key={i} points={d} className="land" />
-      ))}
-      <polyline points={path.map((p) => p.join(",")).join(" ")} />
-      {stops.map((n, i) => {
-        const [x, y] = project(db.coords[n]);
-        return (
-          <circle
-            key={n}
-            cx={x}
-            cy={y}
-            r={i === 0 || i === stops.length - 1 ? 11 : 8}
-            className={i === stops.length - 1 ? "end" : ""}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
-export function Journeys({ db, patch, go, notify, defaults }: any) {
+export function Journeys({ db, patch, go, notify, defaults, setReading }: any) {
   return (
     <section className="journeys">
       <div className="wrap">
@@ -402,7 +338,6 @@ export function Journeys({ db, patch, go, notify, defaults }: any) {
               <article key={j.id}>
                 <div className="journey-visual">
                   <Picture id={j.pic} label={j.title} />
-                  <Route db={db} nodes={nodes} />
                 </div>
                 <small>
                   {j.trip.days} {j.trip.days > 1 ? "days" : "day"} ·{" "}
@@ -421,9 +356,10 @@ export function Journeys({ db, patch, go, notify, defaults }: any) {
                 <button
                   className="btn ice"
                   onClick={() => {
+                    setReading(null);
                     patch({ ...empty, ...defaults, ...j.trip });
-                    notify("Journey loaded. Your previous draft was replaced.");
-                    go("Journey");
+                    notify("Route loaded. Change anything you like.");
+                    go("Journey/check");
                   }}
                 >
                   Plan this journey <ArrowRight />
@@ -434,6 +370,34 @@ export function Journeys({ db, patch, go, notify, defaults }: any) {
         </div>
       </div>
     </section>
+  );
+}
+
+// Google's map loads only when asked for: it is an outside service.
+function PlaceMap({ place }: { place: Rec }) {
+  const [on, show] = useState(false);
+  const q = encodeURIComponent(place.map.query);
+  return (
+    <div className="place-map">
+      {on ? (
+        <iframe
+          title={"Google map of " + place.map.query}
+          src={`https://www.google.com/maps?q=${q}&z=${place.map.exact ? 11 : 10}&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <button className="btn ice" onClick={() => show(true)}>
+          <MapPin size={20} /> Show on Google Maps
+        </button>
+      )}
+      {!place.map.exact && (
+        <p className="hint">
+          Shows the area around {place.map.query.split(",")[0]}, not an exact
+          address.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -508,6 +472,7 @@ export function PlaceSheet({ db, place, close, add, has, open }: any) {
           </div>
         </dl>
         <p className="tip">{place.tip}</p>
+        {place.map && <PlaceMap place={place} />}
         {happening.map((e: Rec) => (
           <div className="sheet-event" key={e.id}>
             <CalendarBlank size={20} />

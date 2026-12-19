@@ -37,95 +37,6 @@
     transparent 80%
   );
 }
-
-.intro {
-  padding-top: clamp(56px, 7vw, 100px);
-  padding-bottom: clamp(56px, 7vw, 100px);
-  border-bottom: 1px solid var(--line);
-}
-.intro-head {
-  max-width: 820px;
-}
-.intro-head small {
-  color: var(--copper);
-}
-.intro-head h2 {
-  font-size: clamp(32px, 3.4vw, 54px);
-  margin: 14px 0 18px;
-}
-.intro-head p {
-  font-size: 17px;
-  max-width: 680px;
-}
-.intro-steps {
-  list-style: none;
-  padding: 0;
-  margin: 48px 0 40px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-.intro-steps li {
-  position: relative;
-  border-top: 2px solid var(--ink);
-  padding-top: 22px;
-}
-.intro-steps svg {
-  color: var(--copper);
-}
-.intro-num {
-  position: absolute;
-  top: 22px;
-  right: 0;
-  font: 400 44px/1 var(--serif);
-  color: #12374333;
-}
-.intro-steps h3 {
-  font-size: 26px;
-  margin: 14px 0 8px;
-}
-.intro-steps p {
-  font-size: 15px;
-  margin: 0;
-}
-.intro-cta {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-.intro-cta .btn {
-  background: var(--wine);
-  color: var(--paper);
-  min-height: 56px;
-  padding: 10px 30px;
-  font-size: 17px;
-  gap: 12px;
-}
-.intro-cta span {
-  font-size: 14px;
-  opacity: 0.75;
-}
-.intro-roles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 40px;
-}
-.intro-roles button {
-  justify-content: flex-start;
-  gap: 14px;
-  text-align: left;
-  padding: 18px 20px;
-  background: #dce9e8;
-  font-size: 15px;
-}
-.intro-roles button > span {
-  flex: 1;
-}
-.intro-roles button:hover {
-  background: var(--ice);
-}
 @media (max-width: 850px) {
   .caption.pitch {
     bottom: 12%;
@@ -139,16 +50,186 @@
   .hero:has(.pitch):after {
     background: linear-gradient(transparent, rgba(6, 23, 31, 0.7) 45%);
   }
-  .intro-steps,
-  .intro-roles {
-    grid-template-columns: 1fr;
-  }
-  .intro-steps {
-    gap: 30px;
-  }
 }
 .heading .lede {
   margin: 14px 0 0;
   max-width: 640px;
   font-size: 16px;
+}
+
+/* First screen: two clear actions, then the four steps. */
+.pitch-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+}
+.btn.ghost {
+  background: #06171f59;
+  border: 1px solid #f3f3efbf;
+}
+.strip {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: start;
+  gap: 24px;
+  min-height: 0;
+}
+.strip li {
+  display: flex;
+  gap: 14px;
+}
+.strip-num {
+  font: 400 34px/1 var(--serif);
+  color: var(--ice);
+}
+.strip p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+@media (max-width: 1050px) {
+  .pitch-cta + .place {
+    max-width: 55%;
+  }
+}
+@media (max-width: 760px) {
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: 8px;
+    padding: 18px var(--pad);
+    min-height: 0;
+  }
+  .strip li {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .strip-num {
+    font-size: 28px;
+  }
+  .strip p {
+    display: none;
+  }
+  .pitch-cta {
+    margin-bottom: 16px;
+  }
+  .pitch-cta .btn {
+    flex: 1;
+    min-height: 48px;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+}
+
+/* Short laptop screens: keep the headline clear of the menu. */
+@media (min-width: 761px) and (max-height: 860px) {
+  .hero {
+    height: max(510px, 69svh);
+  }
+  .caption.pitch h1 {
+    font-size: clamp(36px, 3.7vw, 50px);
+    margin: 10px 0 12px;
+  }
+  .caption.pitch p {
+    max-width: 760px;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .pitch-cta {
+    margin-bottom: 12px;
+  }
+}
+
+/* Walkthrough video */
+.walk {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2.3fr);
+  gap: 5vw;
+  align-items: center;
+  padding-bottom: 0;
+}
+.walk h2 {
+  font-size: clamp(32px, 3vw, 48px);
+  margin: 0 0 14px;
+}
+.walk-head .actions {
+  margin-top: 24px;
+}
+.walk-frame {
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  background: #123743;
+}
+.walk-frame > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.walk-frame img,
+.walk-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top;
+}
+.walk-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 28px;
+  background: var(--wine);
+  color: var(--paper);
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.walk-frame > button:hover .walk-play {
+  background: #933c37;
+}
+@media (max-width: 1050px) {
+  .walk {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .walk-frame {
+    aspect-ratio: 780 / 1590;
+    width: min(100%, 360px);
+    margin: auto;
+  }
+}
+
+/* Short, narrow screens */
+@media (max-width: 760px) and (max-height: 780px) {
+  .hero {
+    height: max(490px, 69svh);
+  }
+  .caption.pitch h1 {
+    font-size: clamp(30px, 8.2vw, 38px);
+    margin: 10px 0 12px;
+  }
+  .caption.pitch p {
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 400px) and (max-height: 700px) {
+  .pitch .place,
+  .hero .slider {
+    display: none;
+  }
 }

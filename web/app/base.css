@@ -296,9 +296,6 @@ footer span {
   body:has(.hero) nav {
     border-top: 0;
   }
-  .hero.dark .slider {
-    bottom: 20%;
-  }
 }
 @media (max-width: 760px) {
   :root {

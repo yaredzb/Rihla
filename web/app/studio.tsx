@@ -1,4 +1,4 @@
-// Journey studio pieces: step rail, live plan bar, plan comparison,
+// Journey studio pieces: live plan bar, plan comparison,
 // change summary and the decision card for plans that cannot be met.
 import {
   ArrowRight,
@@ -7,45 +7,12 @@ import {
   Warning,
 } from "@phosphor-icons/react";
 import { Rec, money } from "./shared";
-
-export const steps = (delivery: boolean) =>
-  delivery
-    ? [
-        ["step-shape", "Order"],
-        ["step-review", "Quote"],
-      ]
-    : [
-        ["step-describe", "Describe"],
-        ["step-shape", "Shape"],
-        ["step-review", "Choose"],
-      ];
+import { driving, duration } from "./itinerary";
 
 const scroll = (id: string) =>
   document
     .getElementById(id)
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
-
-export function StepRail({ t, p }: any) {
-  const done: Record<string, boolean> = {
-    "step-describe": !!(t.lines.length || t.stops.length),
-    "step-shape": !!(t.lines.length || t.stops.length),
-    "step-review": !!p && !p.error,
-  };
-  return (
-    <ol className="steps">
-      {steps(t.delivery).map(([id, label], i) => (
-        <li key={id}>
-          <button onClick={() => scroll(id)} className={done[id] ? "done" : ""}>
-            <span>
-              {done[id] ? <Check size={14} weight="bold" /> : "0" + (i + 1)}
-            </span>
-            {label}
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export const goods = (p: Rec) =>
   p.items.reduce((n: number, i: Rec) => n + i.qty * i.price, 0);
@@ -62,7 +29,6 @@ const sig = (p?: Rec) =>
         p.items.map((i: Rec) => [i.item, i.vendor, i.qty]).sort(),
       ]);
 const signed = (n: number) => (n > 0 ? "+" : "−") + money(Math.abs(n));
-const time = (m: number) => Math.floor(m / 60) + " h " + (m % 60) + " min";
 
 export function PlanBar({
   db,
@@ -78,6 +44,7 @@ export function PlanBar({
   const ready = !!(t.lines.length || t.stops.length);
   return (
     <div
+      id="plan-total"
       className={"planbar " + (busy ? "busy" : "")}
       role="status"
       aria-live="polite"
@@ -125,7 +92,7 @@ export function PlanBar({
                 <dt>Route</dt>
                 <dd>
                   {(p.route.meters / 1000).toFixed(0)} km ·{" "}
-                  {time(p.route.minutes)}
+                  {duration(driving(p))} driving
                 </dd>
               </div>
             )}
@@ -137,11 +104,13 @@ export function PlanBar({
                 ? "Best for your limits"
                 : "Feasible plan"}
           </span>
-          <button className="btn mob" onClick={() => scroll("step-review")}>
-            View plan
-          </button>
+          {t.delivery && (
+            <button className="btn mob" onClick={() => scroll("step-review")}>
+              View plan
+            </button>
+          )}
           <button
-            className="btn desk"
+            className={"btn " + (t.delivery ? "desk" : "")}
             disabled={holding || busy}
             onClick={checkout}
           >
@@ -154,6 +123,31 @@ export function PlanBar({
         <span className="planbar-progress" aria-hidden="true" />
       )}
     </div>
+  );
+}
+
+// One plain sentence: what this plan costs and gives against the cheapest one.
+function reason(p: Rec, base: Rec, delivery: boolean) {
+  if (p === base)
+    return p.local
+      ? "The lowest total."
+      : "The lowest total, but nothing goes to local businesses.";
+  const more = p.total - base.total,
+    local = p.local - base.local,
+    mins = delivery ? 0 : driving(p) - driving(base);
+  const gains = [
+    local > 0 && money(local) + " more goes to local businesses",
+    mins < 0 && "you save " + -mins + " min",
+  ].filter(Boolean);
+  const costs = [
+    local < 0 && money(-local) + " less goes to local businesses",
+    mins >= 15 && "it takes " + mins + " min longer",
+  ].filter(Boolean);
+  return (
+    (more ? money(more) + " more than the lowest" : "The same price") +
+    (gains.length ? ", and " + gains.join(" and ") : "") +
+    (costs.length ? ", but " + costs.join(" and ") : "") +
+    "."
   );
 }
 
@@ -175,10 +169,8 @@ export function Options({ db, t, options, presets, patch, current }: any) {
   }
   if (!rows.length) return null;
   rows.sort((a, b) => a.p.total - b.p.total);
-  const cheapest = Math.min(...rows.map((r) => r.p.total));
-  const mostLocal = Math.max(...rows.map((r) => r.p.local));
   return (
-    <div className="options">
+    <div className="options" id="plan-options">
       {rows.map((r) => {
         const on = r.names.some(
           (n) =>
@@ -198,17 +190,12 @@ export function Options({ db, t, options, presets, patch, current }: any) {
           >
             <small>{r.names.join(" · ")}</small>
             <b>{money(p.total)}</b>
-            <span className="delta">
-              {p.total === cheapest
-                ? "Lowest price"
-                : signed(p.total - cheapest) + " vs lowest"}
-            </span>
+            <span className="delta">{reason(p, rows[0].p, t.delivery)}</span>
             <span className="meter" aria-hidden="true">
               <i style={{ width: share(p) + "%" }} />
             </span>
             <span>
               {share(p)}% local · {money(p.local)}
-              {p.local === mostLocal && p.local > 0 ? " · most local" : ""}
             </span>
             <span>
               {firms} local {firms === 1 ? "business" : "businesses"} · {towns}{" "}
@@ -216,7 +203,7 @@ export function Options({ db, t, options, presets, patch, current }: any) {
             </span>
             {!t.delivery && (
               <span>
-                {time(p.route.minutes)} · pickup {db.towns[p.hub]}
+                {duration(driving(p))} driving · pickup {db.towns[p.hub]}
               </span>
             )}
             {on && (
@@ -257,7 +244,7 @@ export function describeChange(
   if (added.length) out.push("adds " + added.join(", "));
   if (gone.length) out.push("drops " + gone.join(", "));
   if (!t.delivery && after.route && before.route) {
-    const dm = after.route.minutes - before.route.minutes;
+    const dm = driving(after) - driving(before);
     if (dm) out.push((dm > 0 ? "+" : "−") + Math.abs(dm) + " min on the road");
     if (after.hub !== before.hub && after.hub != null)
       out.push("pickup moves to " + db.towns[after.hub]);

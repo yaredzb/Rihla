@@ -9,6 +9,7 @@ import "./profile.css";
 import "./region.css";
 import "./studio.css";
 import "./intro.css";
+import "./flow.css";
 export const metadata = {
   title: "RIHLA | Al Dhafra",
   description:

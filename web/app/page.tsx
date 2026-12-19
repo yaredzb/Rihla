@@ -1,7 +1,14 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Bag, CaretDown, UserCircle, List, X } from "@phosphor-icons/react";
-import { api, empty, Trip, Rec, Line } from "./shared";
+import {
+  ArrowLeft,
+  Bag,
+  CaretDown,
+  UserCircle,
+  List,
+  X,
+} from "@phosphor-icons/react";
+import { api, empty, sample, Trip, Rec, Line } from "./shared";
 import { Explore } from "./explore";
 import Planner from "./planner";
 import { Legal } from "./portals";
@@ -10,11 +17,28 @@ import { Checkout } from "./checkout";
 import { Business } from "./business";
 import { Supply } from "./supply";
 import { Market } from "./market";
+import { TripBar, started } from "./flow";
+import { decodeTrip } from "./itinerary";
 const tabs = ["Explore", "Market", "Journey", "Profile"];
 const roles = ["Visitor", "Business", "Supply"];
+// Menu label and address part. The first entry is the portal's home.
+const portals: Record<string, string[][]> = {
+  Business: [
+    ["Orders", ""],
+    ["Catalogue", "catalogue"],
+    ["Sales", "sales"],
+  ],
+  Supply: [
+    ["New order", ""],
+    ["Repeat orders", "repeat"],
+    ["Deliveries", "deliveries"],
+    ["Local impact", "impact"],
+  ],
+};
 export default function Home() {
   const [db, setDb] = useState<Rec>(),
     [tab, setTab] = useState("Explore"),
+    [step, setStep] = useState(""),
     [menu, setMenu] = useState(false);
   const [trip, setTrip] = useState<Trip>(empty),
     [supply, setSupply] = useState<Trip>({ ...empty, delivery: true });
@@ -24,7 +48,11 @@ export default function Home() {
     [note, msg] = useState(""),
     [ready, start] = useState(false);
   const [hold, setHold] = useState<Rec | null>(null),
-    [upload, setUpload] = useState(false);
+    [placed, setPlaced] = useState(""), // the visitor's latest order id
+    [reading, setReading] = useState<Rec | null>(null), // how text was read
+    // While the example is open this keeps the visitor's own draft safe.
+    [example, setExample] = useState<Trip | null>(null),
+    [shared, setShared] = useState(false); // the example is someone's link
   const timer = useRef<any>(null);
   function notify(s: string) {
     msg(s);
@@ -38,18 +66,22 @@ export default function Home() {
       notify("Service unavailable. Check the local API and retry.");
     }
   }
-  function go(next: string, file = false) {
-    setTab(next);
+  function go(next: string) {
+    const [page, part = ""] = next.split("/");
+    setTab(page);
+    setStep(part);
     setMenu(false);
-    setUpload(file);
     location.hash = next;
     window.scrollTo(0, 0);
   }
   useEffect(() => {
     const hash = () => {
-      const key = location.hash.slice(1);
+      const [key, part = ""] = location.hash.slice(1).split("/");
+      setStep(part);
       setTab(
-        [...tabs, ...roles, "Privacy", "Terms"].includes(key) ? key : "Explore",
+        [...tabs, ...roles, "Privacy", "Terms", "Trip"].includes(key)
+          ? key
+          : "Explore",
       );
       setMenu(false);
     };
@@ -60,6 +92,9 @@ export default function Home() {
     if (d.supply) setSupply(d.supply);
     if (d.saved) save(d.saved);
     if (d.hold) setHold(d.hold);
+    if (d.placed) setPlaced(d.placed);
+    if (d.example) setExample(d.example);
+    if (d.shared) setShared(true);
     if (d.name) setName(d.name);
     if (d.defaults) setDefaults(d.defaults);
     start(true);
@@ -74,9 +109,75 @@ export default function Home() {
     if (ready)
       localStorage.setItem(
         "rihla-v1",
-        JSON.stringify({ trip, supply, saved, hold, name, defaults }),
+        JSON.stringify({
+          trip,
+          supply,
+          saved,
+          hold,
+          name,
+          defaults,
+          placed,
+          example,
+          shared,
+        }),
       );
-  }, [trip, supply, saved, ready, hold, name, defaults]);
+  }, [
+    trip,
+    supply,
+    saved,
+    ready,
+    hold,
+    name,
+    defaults,
+    placed,
+    example,
+    shared,
+  ]);
+  // Leaving the planner closes the example and brings the visitor's draft back.
+  useEffect(() => {
+    if (example && !["Journey", "Trip"].includes(tab)) endExample();
+  }, [tab, example]);
+  // A shared link opens beside the visitor's own draft, never over it.
+  const loaded = !!db;
+  useEffect(() => {
+    if (tab !== "Trip" || !db || !ready) return;
+    const found = decodeTrip(step, db);
+    if (!found) {
+      notify("This trip link isn’t complete. Ask for a new one.");
+      go("Explore");
+      return;
+    }
+    setExample(example || trip);
+    setShared(true);
+    setTrip(found);
+    // Replace the link so Back does not reload it.
+    history.replaceState(null, "", "#Journey/compare");
+    setTab("Journey");
+    setStep("compare");
+  }, [tab, step, loaded, ready]);
+  function keepShared() {
+    setExample(null);
+    setShared(false);
+    notify("This is now your trip.");
+  }
+  function startExample() {
+    setExample(example || trip);
+    setShared(false);
+    setTrip(sample());
+    go("Journey/compare");
+  }
+  function endExample() {
+    if (example) setTrip(example);
+    setExample(null);
+    setShared(false);
+  }
+  function confirmed(id: string) {
+    setPlaced(id);
+    setReading(null);
+    if (example) endExample();
+    else setTrip({ ...empty, ...defaults });
+    go("Journey/collect");
+  }
   async function act(endpoint: string, d: any, fn?: (r: any) => void) {
     try {
       const result = await api(endpoint, d);
@@ -126,10 +227,18 @@ export default function Home() {
     refresh,
     saved,
     save,
-    upload,
-    setUpload,
     setHold,
     hold,
+    step,
+    placed,
+    confirmed,
+    reading,
+    setReading,
+    example,
+    shared,
+    keepShared,
+    startExample,
+    endExample,
   };
   const role = roles.includes(tab) ? tab : "Visitor",
     hero = tab === "Explore";
@@ -148,27 +257,21 @@ export default function Home() {
           RIHLA
         </button>
         <nav>
-          {(role === "Business"
-            ? ["Overview", "Orders", "Catalogue", "Insights"]
-            : role === "Supply"
-              ? ["Supply", "Schedule", "Deliveries", "Impact"]
-              : tabs
-          ).map((name) => (
-            <button
-              aria-current={name === tab ? "page" : undefined}
-              key={name}
-              onClick={() => {
-                if (role === "Visitor") return go(name);
-                if (name === "Overview" || name === "Supply")
-                  return window.scrollTo(0, 0);
-                const el = document.getElementById(name);
-                if (el) el.scrollIntoView();
-                else notify("Select a goods supplier to manage inventory.");
-              }}
-            >
-              {name}
-            </button>
-          ))}
+          {(portals[role] || tabs.map((x) => [x, ""])).map(([label, part]) => {
+            const to = portals[role] ? role + (part && "/" + part) : label;
+            const open = portals[role]
+              ? part === (portals[role].some((x) => x[1] === step) ? step : "")
+              : label === tab;
+            return (
+              <button
+                aria-current={open ? "page" : undefined}
+                key={label}
+                onClick={() => go(to)}
+              >
+                {label}
+              </button>
+            );
+          })}
         </nav>
         <div className="tools">
           <button
@@ -213,9 +316,21 @@ export default function Home() {
         )}
       </header>
       <main>
+        {role !== "Visitor" && (
+          <div className="portal-back">
+            <button className="link" onClick={() => go("Explore")}>
+              <ArrowLeft size={17} /> Back to visitor site
+            </button>
+          </div>
+        )}
         {hero && <Explore {...ctx} />}
         {tab === "Market" && <Market {...ctx} />}
-        {tab === "Journey" && <Planner {...ctx} />}
+        {tab === "Journey" && (
+          <Planner
+            key={shared ? "shared" : example ? "example" : "own"}
+            {...ctx}
+          />
+        )}
         {tab === "Profile" && <Profile {...ctx} />}
         {tab === "Business" && <Business {...ctx} />}
         {commercial && <Supply {...ctx} />}
@@ -231,6 +346,9 @@ export default function Home() {
         <button onClick={() => go("Privacy")}>Privacy</button>
         <button onClick={() => go("Terms")}>Terms</button>
       </footer>
+      {["Explore", "Market"].includes(tab) && !example && started(trip) && (
+        <TripBar t={trip} go={go} />
+      )}
       {hold && <Checkout {...ctx} />}
       {note && (
         <div role="status" className="notice">

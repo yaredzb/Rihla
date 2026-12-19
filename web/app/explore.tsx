@@ -2,46 +2,38 @@ import { useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Compass,
   MapTrifold,
-  Paperclip,
   Bookmark,
 } from "@phosphor-icons/react";
-import { Picture, list, money, Rec, sample } from "./shared";
-import HowItWorks from "./intro";
+import { Picture, list, money, Rec } from "./shared";
+import { StepStrip, Walkthrough } from "./intro";
 import Atlas from "./atlas";
+import { Reel } from "./reel";
 import {
-  Glance,
-  Landscapes,
-  Season,
-  Makers,
   Journeys,
+  Makers,
   PlaceSheet,
+  Season,
+  SeasonBar,
+  regions,
 } from "./region";
 export function Explore(ctx: any) {
-  const { db, go, t, patch, saved, save, notify } = ctx;
+  const { db, go, t, patch, saved, save, notify, startExample } = ctx;
   const [slide, show] = useState(0),
-    [kind, filter] = useState("All"),
     [map, toggle] = useState(false),
     [area, setArea] = useState(""),
+    [year, showYear] = useState(false),
     [detail, open] = useState<Rec>();
   const all = list(db.places),
     slides = all.slice(0, 5),
     p = slides[slide];
-  const items = all.filter(
-    (x) => (kind === "All" || x.kind === kind) && (!area || x.region === area),
-  );
-  function pickArea(r: string) {
-    setArea(r);
-    filter("All");
-    document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" });
-  }
+  const items = all.filter((x) => !area || x.region === area);
   function add(id: string) {
     const has = t.stops.includes(id);
     patch({
       stops: has ? t.stops.filter((k: string) => k !== id) : [...t.stops, id],
     });
-    notify(has ? "Stop removed" : "Added to your journey");
+    notify(has ? "Stop removed" : "Added to your trip");
   }
   return (
     <>
@@ -59,6 +51,14 @@ export function Explore(ctx: any) {
             you need. It plans your route and sources your supplies from local
             farms and family businesses, within your budget.
           </p>
+          <div className="pitch-cta">
+            <button className="btn ice" onClick={() => go("Journey")}>
+              Plan my trip <ArrowRight />
+            </button>
+            <button className="btn ghost" onClick={startExample}>
+              See an example
+            </button>
+          </div>
           <button className="place" onClick={() => open(p)}>
             <span>0{slide + 1}</span> {p.name} · {p.subtitle}
           </button>
@@ -88,60 +88,40 @@ export function Explore(ctx: any) {
           </button>
         </div>
       </section>
-      <div className="actionbar">
-        <button className="btn ice" onClick={() => go("Journey")}>
-          <Compass />
-          Plan my journey
-        </button>
-        <button onClick={() => go("Journey", true)}>
-          <Paperclip />
-          Upload a list
-        </button>
-        <button
-          className="desktop"
-          onClick={() => {
-            toggle(true);
-            document.getElementById("discover")?.scrollIntoView();
-          }}
-        >
-          <MapTrifold />
-          View regional map
-        </button>
-      </div>
-      <HowItWorks
-        demo={() => {
-          patch(sample());
-          go("Journey");
-          notify("Sample trip loaded: a family of five visiting Liwa");
-        }}
-        go={go}
+      <StepStrip />
+      <Walkthrough go={go} startExample={startExample} />
+      <Journeys {...ctx} />
+      <SeasonBar
+        db={db}
+        open={open}
+        shown={year}
+        toggle={() => showYear(!year)}
       />
-      <Glance />
-      <Landscapes db={db} pick={pickArea} />
-      <Season db={db} open={open} go={go} />
-      <section className="wrap" id="discover">
+      {year && <Season db={db} open={open} go={go} />}
+      <section className="wrap places" id="discover">
         <div className="row">
-          <h2>Discover Al Dhafra</h2>
+          <h2>Places to visit</h2>
           <button className="link" onClick={() => toggle(!map)}>
             <MapTrifold />
             {map ? "View grid" : "Map view"}
           </button>
         </div>
-        {area && (
-          <p className="area-chip">
-            Showing the {area}
-            <button className="link" onClick={() => setArea("")}>
-              Show all landscapes
-            </button>
-          </p>
-        )}
         <div className="tabs">
-          {["All", "Coast", "Desert", "Heritage", "Farms", "Food"].map((k) => (
-            <button key={k} aria-pressed={kind === k} onClick={() => filter(k)}>
-              {k}
+          {["", ...regions.map((r) => r.id)].map((k) => (
+            <button
+              key={k}
+              aria-pressed={area === k}
+              onClick={() => setArea(k)}
+            >
+              {k || "All"}
             </button>
           ))}
         </div>
+        <p className="area-line">
+          {area
+            ? regions.find((r) => r.id === area)!.line
+            : "Coast, oasis and the dunes of the Empty Quarter. October to April is best for being outdoors."}
+        </p>
         {map && (
           <Atlas
             db={db}
@@ -150,7 +130,7 @@ export function Explore(ctx: any) {
             discovery
           />
         )}
-        <div className="grid">
+        <Reel key={area} label="Places to visit" hold={!!detail}>
           {items.map((x) => (
             <article key={x.id}>
               <button
@@ -195,9 +175,8 @@ export function Explore(ctx: any) {
               </div>
             </article>
           ))}
-        </div>
+        </Reel>
       </section>
-      <Journeys {...ctx} />
       <Makers db={db} go={go} />
       {detail && (
         <PlaceSheet

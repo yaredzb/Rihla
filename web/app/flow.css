@@ -1,0 +1,465 @@
+/* The guided journey: one step on screen at a time. */
+.flow-head {
+  margin: 0 0 34px;
+}
+.flow-head .steps {
+  margin-bottom: 34px;
+}
+.flow-head h1 {
+  font-size: clamp(38px, 4vw, 66px);
+  outline: none;
+}
+.steps [aria-current="step"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.steps [aria-current="step"] span {
+  border-color: var(--paper);
+}
+.flow-narrow {
+  max-width: 820px;
+}
+.flow .intake > label {
+  font-size: 17px;
+  margin: 0;
+}
+.flow .intake textarea {
+  margin: 14px 0 18px;
+}
+.flow-alt {
+  display: flex;
+  gap: 14px 30px;
+  flex-wrap: wrap;
+  margin: 22px 0 0;
+}
+.draft,
+.example-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.draft {
+  border: 1px solid var(--line);
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.draft span,
+.example-bar span {
+  margin-right: auto;
+}
+.draft b,
+.example-bar b,
+.tripbar b {
+  margin-right: 8px;
+}
+.example-bar {
+  background: var(--ice);
+  padding: 14px 20px;
+  margin-bottom: 30px;
+}
+.routes-title {
+  font-size: clamp(25px, 2.1vw, 34px);
+  margin: 52px 0 18px;
+}
+.routes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.routes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  justify-items: start;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  background: #fbfbf8;
+}
+.routes button:hover {
+  border-color: var(--ink);
+}
+.routes span {
+  font-size: 14px;
+  grid-row: 2;
+}
+.routes svg {
+  grid-area: 1 / 2 / 3;
+  align-self: center;
+}
+.ask {
+  background: #dce9e8;
+  padding: 8px 22px 14px;
+}
+.ask .choices {
+  margin: 8px 0 16px;
+}
+.ask p b {
+  margin-right: 8px;
+}
+.flow.check .columns,
+.flow.collect .columns {
+  margin-top: 26px;
+  gap: 5vw;
+}
+.panel h2 {
+  font-size: clamp(28px, 2.4vw, 38px);
+}
+.panel h3 {
+  margin-top: 22px;
+  font-size: 24px;
+}
+.choices .chip {
+  background: var(--ink);
+  color: var(--paper);
+}
+.chip svg {
+  font-size: 14px;
+}
+.wrote {
+  font-size: 14px;
+  margin: 0;
+}
+.quiet {
+  border: 0;
+  padding: 0;
+  font-size: 14px;
+}
+.more {
+  margin-top: 26px;
+}
+.flow-next {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  margin-top: 26px;
+}
+.flow-next span {
+  margin-left: auto;
+  font-size: 15px;
+}
+
+/* Compare: cards across, then the route beside the basket. */
+.flow #step-review .options {
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+}
+.flow .option {
+  font-size: 14px;
+}
+.flow .option small {
+  min-height: 0;
+}
+.flow .plan-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5vw;
+  margin: 34px 0;
+  align-items: start;
+}
+.flow .plan-detail > div {
+  min-width: 0;
+}
+.flow #plan-basket > .block:first-child {
+  border: 0;
+  margin: 0;
+  padding-top: 0;
+}
+#plan-options,
+#plan-route,
+#plan-basket {
+  scroll-margin-top: 120px;
+}
+[data-spot] {
+  outline: 3px solid var(--copper);
+  outline-offset: 8px;
+}
+.planbar[data-spot] {
+  outline-offset: 0;
+}
+.tips {
+  position: fixed;
+  right: var(--pad);
+  bottom: 26px;
+  z-index: 10;
+  width: min(380px, 89vw);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: 0 12px 40px #06171f40;
+  padding: 14px 22px 20px;
+}
+.tips .row {
+  padding: 4px 0;
+}
+.tips small {
+  color: var(--copper);
+}
+.tips h3 {
+  font-size: 25px;
+}
+.tips p {
+  font-size: 15px;
+  margin: 8px 0 14px;
+}
+
+@media (min-width: 851px) {
+  .tips.first {
+    position: absolute;
+    top: 222px;
+    bottom: auto;
+  }
+}
+.flow .atlas svg {
+  max-height: none;
+}
+
+/* Collection page */
+.pickup {
+  display: flex;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.pickup svg {
+  color: var(--copper);
+  margin-top: 4px;
+}
+.pickup h3 {
+  margin: 0;
+}
+.pickup p {
+  margin: 4px 0;
+}
+.pickup ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+.pickup li span {
+  opacity: 0.8;
+}
+.collect h2 {
+  font-size: clamp(28px, 2.4vw, 38px);
+  margin-bottom: 18px;
+}
+.collect .total {
+  margin-bottom: 22px;
+}
+
+/* Trip so far, shown while browsing. */
+.tripbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px var(--pad);
+}
+.tripbar .btn {
+  min-height: 44px;
+  padding: 8px 20px;
+}
+body:has(.tripbar) .notice {
+  bottom: 88px;
+}
+
+@media (max-width: 850px) {
+  .flow .steps button {
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 2px;
+  }
+  .routes,
+  .flow .plan-detail {
+    grid-template-columns: 1fr;
+  }
+  .flow #step-review .options {
+    grid-template-columns: 1fr;
+  }
+  .tips {
+    right: 5.5vw;
+    bottom: calc(146px + env(safe-area-inset-bottom));
+    padding: 8px 16px 14px;
+  }
+  .tips h3 {
+    font-size: 21px;
+  }
+  .tips p {
+    font-size: 14px;
+    margin: 4px 0 10px;
+  }
+  .tips .btn {
+    min-height: 42px;
+    padding: 8px 18px;
+  }
+  .flow .planbar > .btn {
+    margin-left: auto;
+    min-height: 42px;
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+  .flow .planbar > .btn svg {
+    display: none;
+  }
+  #plan-options,
+  #plan-route,
+  #plan-basket {
+    scroll-margin-top: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .flow-next,
+  .tripbar {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .flow-next {
+    gap: 12px;
+  }
+  .flow-next span {
+    font-size: 13px;
+  }
+  .flow-next .btn {
+    padding: 10px 14px;
+    white-space: nowrap;
+  }
+  body:has(.tripbar) .notice {
+    bottom: 146px;
+  }
+}
+
+/* Day-by-day itinerary. Numbers match the map. */
+.itinerary section {
+  border-top: 1px solid var(--line);
+  padding: 20px 0 14px;
+}
+.itinerary h3 {
+  margin: 0 0 10px;
+}
+.itinerary ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.itinerary .leg {
+  display: grid;
+  grid-template-columns: 48px 28px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 7px 0;
+}
+.itinerary time {
+  font-size: 15px;
+  padding-top: 2px;
+}
+.itinerary .pin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #933c37;
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.itinerary .leg b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.itinerary .leg div > span {
+  font-size: 14px;
+}
+.itinerary .pickup {
+  display: block;
+  border: 0;
+  background: #dce9e8;
+  margin: 4px -12px;
+  padding: 2px 12px;
+}
+.itinerary .pickup svg {
+  margin: 0;
+}
+.itinerary .drive,
+.itinerary .night {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 0 4px 64px;
+  font-size: 14px;
+}
+.itinerary .pickup .drive {
+  padding-top: 6px;
+}
+.itinerary .night {
+  padding-top: 8px;
+}
+.itinerary .free svg {
+  color: var(--copper);
+  margin: 2px 0 0 2px;
+}
+.itinerary .free .choices {
+  margin: 8px 0 4px;
+}
+.itinerary .free .choices button {
+  padding: 8px 12px;
+}
+.trip-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 22px;
+}
+.trip-links .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 18px;
+  font-size: 15px;
+  text-decoration: none;
+}
+.collect .after {
+  margin-top: 40px;
+}
+.place-map {
+  margin: 22px 0;
+}
+.place-map iframe {
+  display: block;
+  width: 100%;
+  height: 300px;
+  border: 1px solid var(--line);
+}
+
+/* Business and Supply portals */
+.portal-back {
+  padding: 22px var(--pad) 0;
+}
+.portal-back button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.narrow > :not(.heading) {
+  max-width: 760px;
+}
+.portal-body {
+  max-width: 760px;
+  margin-top: 34px;
+}
+.heading .link:disabled {
+  opacity: 0.45;
+}
